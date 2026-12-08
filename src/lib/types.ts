@@ -96,7 +96,6 @@ export interface StickerbookDimensions {
 export interface StickerbookContextProps {
   parentRef: HTMLDivElement | null
   mainRef: HTMLDivElement | null
-  position: Vec2 | undefined
   dimensions: StickerbookDimensions
 }
 
