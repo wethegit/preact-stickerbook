@@ -15,8 +15,14 @@ type PatchStickerOptions = {
     }
 )
 
+const PATCHABLE_PROPS = ["position", "scale", "rotation"]
+
 /**
- * Returns a copy of the provided `stickers` array with the updated ("patched") sticker in place.
+ * Returns a copy of the provided `stickers` array with the updated ("patched")
+ * sticker in place. Other stickers are returned as-is.
+ *
+ * If no sticker has the given `id` (e.g. it was deleted before a delayed
+ * update arrived), the original array is returned unchanged.
  * @param {PatchStickerOptions}
  * @returns {StickerItem[]}
  */
@@ -26,24 +32,16 @@ export function patchSticker({
   value,
   id,
 }: PatchStickerOptions): StickerItem[] {
-  if (!stickers || !(stickers instanceof Array) || stickers.length <= 0)
-    throw Error("`stickers` array is empty")
+  if (!Array.isArray(stickers)) throw Error("`stickers` must be an array")
 
-  const patchedSticker = stickers.find((sticker) => sticker.id === id)
+  if (!PATCHABLE_PROPS.includes(prop))
+    throw Error(
+      `Invalid 'prop'. 'prop' must be one of: ${PATCHABLE_PROPS.join(",")}`
+    )
 
-  if (!id || !patchedSticker)
-    throw Error("`id` needs to be a valid `sticker` id")
+  if (!stickers.some((sticker) => sticker.id === id)) return stickers
 
-  const PROPS = ["position", "scale", "rotation"]
-
-  if (!PROPS.includes(prop))
-    throw Error(`Invalid 'prop'. 'prop' must be one of: ${PROPS.join(",")}`)
-
-  return stickers.map((item) => {
-    if (item === patchedSticker) {
-      if (prop === "position") item[prop] = value
-      else item[prop] = value
-    }
-    return item
-  })
+  return stickers.map((sticker) =>
+    sticker.id === id ? { ...sticker, [prop]: value } : sticker
+  )
 }

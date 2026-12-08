@@ -3,6 +3,7 @@ import { Vec2 } from "wtc-math"
 
 import type { StickerItem } from "../types"
 import { addSticker } from "./addSticker"
+import { createId } from "./createId"
 import { deleteSticker } from "./deleteSticker"
 import { exportStickerbook } from "./exportStickerbook"
 import { patchSticker } from "./patchSticker"
@@ -61,14 +62,34 @@ describe("addSticker", () => {
     ).toThrow()
   })
 
-  // Known bug (see ROADMAP): ids come from Date.now()
-  it.fails("gives stickers added in the same millisecond unique ids", () => {
+  it("gives stickers added in the same millisecond unique ids", () => {
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000)
 
     const once = addSticker({ stickers: [], sticker: { image: "a.png" } })
     const twice = addSticker({ stickers: once, sticker: { image: "b.png" } })
 
     expect(twice[0].id).not.toBe(twice[1].id)
+  })
+})
+
+describe("createId", () => {
+  it("returns unique ids", () => {
+    const ids = new Set(Array.from({ length: 100 }, createId))
+
+    expect(ids.size).toBe(100)
+  })
+
+  it("still returns unique ids without crypto.randomUUID (plain http)", () => {
+    vi.stubGlobal("crypto", {})
+    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000)
+
+    try {
+      const ids = new Set(Array.from({ length: 100 }, createId))
+
+      expect(ids.size).toBe(100)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
@@ -86,24 +107,30 @@ describe("deleteSticker", () => {
     expect(result.map((s) => s.order)).toEqual([0, 1])
   })
 
-  it("throws for an empty stack", () => {
-    expect(() => deleteSticker({ stickers: [], id: "s0" })).toThrow()
-  })
-
-  // Known bug (see ROADMAP): throwing inside a state updater crashes the app
-  it.fails("returns the stack unchanged for an unknown id", () => {
+  // a delayed or repeated delete runs inside a state updater, so it must not throw
+  it("returns the same array for an unknown id or an empty stack", () => {
     const stickers = makeStickers(2)
+    const empty: StickerItem[] = []
 
-    expect(deleteSticker({ stickers, id: "missing" })).toEqual(stickers)
+    expect(deleteSticker({ stickers, id: "missing" })).toBe(stickers)
+    expect(deleteSticker({ stickers: empty, id: "s0" })).toBe(empty)
   })
 
-  // Known bug (see ROADMAP)
-  it.fails("does not mutate the stickers it was given", () => {
+  it("does not mutate the stickers it was given", () => {
     const stickers = makeStickers(3)
 
     deleteSticker({ stickers, id: "s0" })
 
     expect(stickers.map((s) => s.order)).toEqual([0, 1, 2])
+  })
+
+  it("keeps stickers that didn't move as the same objects", () => {
+    const stickers = makeStickers(3)
+
+    const result = deleteSticker({ stickers, id: "s1" })
+
+    expect(result[0]).toBe(stickers[0])
+    expect(result[1]).not.toBe(stickers[2])
   })
 })
 
@@ -155,17 +182,22 @@ describe("reorderSticker", () => {
     ).toBe(stickers)
   })
 
-  it("throws for an unknown id or direction", () => {
+  it("returns the same array for an unknown id", () => {
     const stickers = makeStickers(2)
 
-    expect(() =>
+    expect(
       reorderSticker({
         stickers,
         id: "missing",
         direction: "up",
         extreme: false,
       })
-    ).toThrow()
+    ).toBe(stickers)
+  })
+
+  it("throws for an unknown direction", () => {
+    const stickers = makeStickers(2)
+
     expect(() =>
       reorderSticker({
         stickers,
@@ -176,13 +208,26 @@ describe("reorderSticker", () => {
     ).toThrow()
   })
 
-  // Known bug (see ROADMAP)
-  it.fails("does not mutate the stickers it was given", () => {
+  it("does not mutate the stickers it was given", () => {
     const stickers = makeStickers(3)
 
     reorderSticker({ stickers, id: "s0", direction: "up", extreme: true })
 
     expect(stickers.map((s) => s.order)).toEqual([0, 1, 2])
+  })
+
+  it("keeps stickers that didn't move as the same objects", () => {
+    const stickers = makeStickers(4)
+
+    const result = reorderSticker({
+      stickers,
+      id: "s1",
+      direction: "up",
+      extreme: false,
+    })
+
+    expect(result[0]).toBe(stickers[0])
+    expect(result[3]).toBe(stickers[3])
   })
 })
 
@@ -202,24 +247,30 @@ describe("patchSticker", () => {
     expect(result[0][patch.prop]).toBeUndefined()
   })
 
-  it("throws for an unknown id or prop", () => {
+  // delayed position/scale/rotation callbacks can arrive after a delete
+  it("returns the same array for an unknown id", () => {
     const stickers = makeStickers(1)
 
-    expect(() =>
+    expect(
       patchSticker({ stickers, id: "missing", prop: "scale", value: 1 })
-    ).toThrow()
+    ).toBe(stickers)
+  })
+
+  it("throws for an unknown prop", () => {
+    const stickers = makeStickers(1)
+
     expect(() =>
       patchSticker({ stickers, id: "s0", prop: "order" as "scale", value: 1 })
     ).toThrow()
   })
 
-  // Known bug (see ROADMAP)
-  it.fails("does not mutate the stickers it was given", () => {
-    const stickers = makeStickers(1)
+  it("does not mutate the stickers it was given", () => {
+    const stickers = makeStickers(2)
 
-    patchSticker({ stickers, id: "s0", prop: "scale", value: 2 })
+    const result = patchSticker({ stickers, id: "s0", prop: "scale", value: 2 })
 
     expect(stickers[0].scale).toBeUndefined()
+    expect(result[1]).toBe(stickers[1])
   })
 })
 

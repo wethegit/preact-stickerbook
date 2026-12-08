@@ -496,6 +496,11 @@ export function Sticker({
           )
       }, 100)
     }
+
+    // don't report a position for a sticker that has since been removed
+    return () => {
+      clearTimeout(onPositionTimer.current)
+    }
   }, [
     onPosition,
     position,

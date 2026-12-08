@@ -8,7 +8,10 @@ interface ReorderStickerOptions {
 }
 
 /**
- * Returns a reordered copy of the provided `stickers` array.
+ * Returns a reordered copy of the provided `stickers` array. Only stickers
+ * whose order changes are copied; the rest are returned as-is.
+ *
+ * If no sticker has the given `id`, the original array is returned unchanged.
  * @param {ReorderStickerOptions[]}
  * @returns {StickerItem[]}
  */
@@ -18,14 +21,13 @@ export function reorderSticker({
   extreme = false,
   stickers,
 }: ReorderStickerOptions): StickerItem[] {
-  if (!stickers || stickers.length <= 0)
-    throw Error("`stickers` array is empty")
+  if (!Array.isArray(stickers)) throw Error("`stickers` must be an array")
 
   if (!direction || !["up", "down"].includes(direction))
     throw Error("`direction` needs to be either `up` or `down`")
 
   const sticker = stickers.find((item) => item.id === id)
-  if (!sticker) throw Error("`id` needs to be a valid `sticker` id")
+  if (!sticker) return stickers
 
   // First, we can't change the array itself otherwise
   // it will cause a re-render and the item will loose focus.
@@ -51,8 +53,9 @@ export function reorderSticker({
 
   return stickers.map((item) => {
     // if it's our item we update its order
-    if (item.id === id) item.order = newOrder
-    else if (direction === "up") {
+    if (item.id === id) return { ...item, order: newOrder }
+
+    if (direction === "up") {
       // if we are going to the extreme edges, we gotta
       // move all stickers before/after the new order
       // or
@@ -62,12 +65,12 @@ export function reorderSticker({
         (extreme && item.order >= currentOrder) ||
         (!extreme && item.order === newOrder)
       )
-        item.order -= 1
+        return { ...item, order: item.order - 1 }
     } else if (
       (extreme && item.order <= currentOrder) ||
       (!extreme && item.order === newOrder)
     )
-      item.order += 1
+      return { ...item, order: item.order + 1 }
 
     return item
   })
