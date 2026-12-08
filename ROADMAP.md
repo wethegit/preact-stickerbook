@@ -26,6 +26,7 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
   - remove the `wtc-simplegl` module declaration in `src/types.d.ts`, which also clears the `TS7016` warning in the build
 - [x] `exportStickerbook`: stickers that were never moved, scaled or rotated have no `position`/`scale`/`rotation`, so export throws; fall back to defaults
 - [x] `exportStickerbook`: `toBlob` failure never rejects (the promise hangs); size validation uses `&&` instead of `||`
+- [x] Export at GPU limits: stickers missing from very large outputs (shrunk WebGL drawing buffer), and sticker images over `MAX_TEXTURE_SIZE` drawing nothing
 - [ ] Backgrounds with no `type` tile in the preview but cover in the export; default to `scene` in both
 - [x] Deleting a sticker within 100ms of moving it crashes (position callback has no cleanup); helpers should no-op on unknown ids instead of throwing inside state updaters
 - [x] `deleteSticker` / `reorderSticker` / `patchSticker` mutate the sticker objects they're given
