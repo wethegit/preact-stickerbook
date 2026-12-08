@@ -14,7 +14,7 @@ Work towards **v6**.
 - [x] CI: current actions, format check, CodeQL v4
 - [x] Dependabot: grouped updates, allow major versions, GitHub Actions updates
 - [x] Vitest + Testing Library, with tests for the sticker helpers, `useStickerbook` and `Stickerbook`
-- [ ] Evaluate Preact 11 and widen the peer range
+- [x] Evaluate Preact 11 and widen the peer range (develops on 11; CI also tests Preact 10.13.1, 10.16.0 and the latest 10)
 
 ## Fixes
 
@@ -36,13 +36,13 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [x] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context (replaced the canvas with a ≤256 px alpha map read once at load)
 - [x] Click-through on transparent areas: z-indexes are compared as strings (`"10"` sorts before `"9"`, so the wrong sticker is picked with 10+ stickers), and the pointerdown goes to every sticker underneath, so each one is focused and reordered
 - [x] Packaging: `preact` peer-only (done), export missing public types (`UseStickerbookReturn`, `OverlayType`, and every other type used by the public API; CI now checks this)
-- [ ] Remove the hard-coded GIPHY API key from the demo; read it from `VITE_GIPHY_API_KEY`
 
 ## Breaking changes to batch into v6
 
 - [ ] `Vec2` → plain `{ x, y }` in the public API
 - [ ] Consistent scale units (`initialScale` is a normalised radius, `defaultScale` is a raw CSS scale)
 - [ ] Rename `Sticker__controll-*` class names
+- [ ] Raise the `preact` peer floor to `^10.16.0`: the type declarations need it (`Dispatch` from `preact/hooks`), so 10.13–10.15 only work untyped
 - [ ] Decide on the license (`package.json` says ISC, `LICENSE` is GPL-3.0)
 
 ## Documentation and demo
