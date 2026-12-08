@@ -51,6 +51,7 @@ const QUAD = new Float32Array([
 interface Renderer {
   canvas: HTMLCanvasElement
   gl: WebGL2RenderingContext
+  maxTextureSize: number
   uniforms: {
     resolution: WebGLUniformLocation | null
     transform: WebGLUniformLocation | null
@@ -111,10 +112,51 @@ function createRenderer(): Renderer {
   return {
     canvas,
     gl,
+    maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
     uniforms: {
       resolution: gl.getUniformLocation(program, "u_resolution"),
       transform: gl.getUniformLocation(program, "u_transform"),
     },
+  }
+}
+
+/**
+ * Images bigger than the GPU's texture limit (often 4096 on phones) can't be
+ * uploaded and would draw nothing, so they're scaled down to fit. Only the
+ * texture's resolution changes; the sticker keeps its size.
+ */
+function fitToTextureSize(image: HTMLImageElement, max: number) {
+  const ratio = max / Math.max(image.width, image.height)
+  if (ratio >= 1) return image
+
+  const fitted = document.createElement("canvas")
+  fitted.width = Math.max(1, Math.floor(image.width * ratio))
+  fitted.height = Math.max(1, Math.floor(image.height * ratio))
+  fitted.getContext("2d")!.drawImage(image, 0, 0, fitted.width, fitted.height)
+  return fitted
+}
+
+/**
+ * Sizes the canvas to `width` × `height`, which also clears it. Past a pixel
+ * budget (about 33 MP in Chrome) the browser silently gives a resized WebGL
+ * canvas a smaller drawing buffer, and in Chrome that canvas can then no
+ * longer be drawn onto another one. Shrinking the canvas to the buffer it was
+ * given keeps the two the same size.
+ */
+function sizeCanvas(
+  gl: WebGL2RenderingContext,
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number
+) {
+  canvas.width = width
+  canvas.height = height
+
+  const bufferWidth = gl.drawingBufferWidth
+  const bufferHeight = gl.drawingBufferHeight
+  if (bufferWidth < width || bufferHeight < height) {
+    canvas.width = bufferWidth
+    canvas.height = bufferHeight
   }
 }
 
@@ -125,6 +167,10 @@ const isFiniteNumber = (n: unknown): n is number =>
  * Draws one sticker, transformed, onto a transparent canvas of `canvasSize`.
  * The canvas is shared between calls, so draw it somewhere before calling
  * this again.
+ *
+ * For a very large `canvasSize` the canvas can come back smaller than asked
+ * for (see `sizeCanvas`), with the sticker in the same relative place, so
+ * always draw it at `canvasSize` rather than its natural size.
  */
 export function renderSticker(
   sticker: StickerItem,
@@ -134,15 +180,16 @@ export function renderSticker(
   // A lost context (e.g. GPU reset or too many contexts) can't be reused.
   if (!renderer || renderer.gl.isContextLost()) renderer = createRenderer()
 
-  const { gl, canvas, uniforms } = renderer
+  const { gl, canvas, uniforms, maxTextureSize } = renderer
 
-  // Resizing also clears the canvas.
-  canvas.width = canvasSize[0]
-  canvas.height = canvasSize[1]
-  gl.viewport(0, 0, canvas.width, canvas.height)
+  // Everything is positioned in output pixels; the viewport maps that onto
+  // however big the canvas actually is.
+  const [width, height] = canvasSize
+  sizeCanvas(gl, canvas, width, height)
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
   gl.clear(gl.COLOR_BUFFER_BIT)
 
-  const dims = new Vec2(canvas.width, canvas.height)
+  const dims = new Vec2(width, height)
   const d = new Vec2(loadedImage.width, loadedImage.height)
 
   const hasPosition =
@@ -153,7 +200,7 @@ export function renderSticker(
   position.multiply(dims).subtract(dims.scaleNew(0.5))
 
   const scale = isFiniteNumber(sticker.scale)
-    ? (sticker.scale * canvas.width) / Math.min(d.x, d.y) / 0.5
+    ? (sticker.scale * width) / Math.min(d.x, d.y) / 0.5
     : STICKER_DEFAULTS.imageScale
 
   const a = isFiniteNumber(sticker.rotation)
@@ -184,7 +231,7 @@ export function renderSticker(
     gl.RGBA,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
-    loadedImage
+    fitToTextureSize(loadedImage, maxTextureSize)
   )
   gl.texParameteri(
     gl.TEXTURE_2D,
@@ -196,7 +243,7 @@ export function renderSticker(
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.generateMipmap(gl.TEXTURE_2D)
 
-  gl.uniform2f(uniforms.resolution, canvas.width, canvas.height)
+  gl.uniform2f(uniforms.resolution, width, height)
   gl.uniformMatrix3fv(uniforms.transform, false, matrix.array)
   gl.drawArrays(gl.TRIANGLES, 0, 6)
 
