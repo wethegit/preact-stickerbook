@@ -53,11 +53,7 @@ export function Sticker({
     )
   }
 
-  const {
-    position: parentPosition,
-    parentRef,
-    dimensions: parentDimensions,
-  } = stickerContext
+  const { parentRef, dimensions: parentDimensions } = stickerContext
 
   // main refs
   const elementRef = useRef<HTMLDivElement | null>(null)
@@ -66,7 +62,12 @@ export function Sticker({
     () => canvasRef.current.getContext("2d")!,
     []
   )
-  const mousePositionRef = useRef<Vec2 | null>(null)
+  // where the pointer and the sticker were when a move started
+  const dragStartRef = useRef<{ pointer: Vec2; position: Vec2 } | null>(null)
+  // set while a move/rotate-scale interaction is in progress, so that the
+  // several events that can end it (pointerup, pointercancel,
+  // lostpointercapture, pointerleave) only end it once
+  const interactionRef = useRef<STATES | null>(null)
   // main states
   const [state, setState] = useState<STATES>(STATES.LOADING)
   const [position, setPosition] = useState<Vec2>(new Vec2(0, 0))
@@ -309,20 +310,43 @@ export function Sticker({
       //  - the length of themouse position relavant to the sticker
       //  - plus the difference between the controls offset - this basically just accounts for the scale of the controls element
       //  - divided by the initial radius of the image (to derive the scale)
-
-      mousePositionRef.current = mousePosition
     } else if (state === STATES.MOVE) {
-      if (!mousePositionRef.current || !parentPosition) return
+      const dragStart = dragStartRef.current
+      if (!dragStart) return
 
-      const pos = new Vec2(e.clientX, e.clientY)
-        .subtract(mousePositionRef.current)
-        .subtract(parentPosition)
-
-      setPosition(pos)
+      // move by however far the pointer has travelled since the drag began;
+      // this is independent of where the stickerbook sits on the page
+      setPosition(
+        new Vec2(
+          dragStart.position.x + e.clientX - dragStart.pointer.x,
+          dragStart.position.y + e.clientY - dragStart.pointer.y
+        )
+      )
     }
   }
 
-  const onStickerPointerLeave = function () {
+  // Keep receiving pointer events for the whole interaction, even when the
+  // pointer moves faster than the sticker can follow and leaves its bounds.
+  const capturePointer = function (e: PointerEvent) {
+    try {
+      ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+    } catch {
+      // synthetic events or inactive pointers can't be captured; the
+      // interaction still works, it just ends if the pointer leaves
+    }
+  }
+
+  const endInteraction = function () {
+    const interaction = interactionRef.current
+    if (interaction === null) return
+    interactionRef.current = null
+    dragStartRef.current = null
+
+    if (interaction === STATES.ROTATESCALE) {
+      setRotation((cur) => cur + rotationOffset)
+      setRotationOffset(0)
+    }
+
     setState(STATES.IDLE)
   }
 
@@ -334,14 +358,11 @@ export function Sticker({
     if (onDelete) onDelete(id)
   }
 
-  const onPinPointerDown = function () {
+  const onPinPointerDown = function (e: PointerEvent) {
+    e.preventDefault()
+    capturePointer(e)
+    interactionRef.current = STATES.ROTATESCALE
     setState(STATES.ROTATESCALE)
-  }
-
-  const onPinPointerUp = function () {
-    setRotation((cur) => cur + rotationOffset)
-    setRotationOffset(0)
-    setState(STATES.IDLE)
   }
 
   const onImagePointerDown = function (e: PointerEvent) {
@@ -378,8 +399,6 @@ export function Sticker({
       1,
       1
     )
-
-    mousePositionRef.current = mousePosition
 
     // I failed on one thing here.
     // I couldn't find an elegant and non hacky way of doing this in a more react/preact manner. 😥
@@ -425,6 +444,10 @@ export function Sticker({
           const details = {
             clientX: e.clientX,
             clientY: e.clientY,
+            // pass the real pointer through so the sticker below can capture it
+            pointerId: e.pointerId,
+            isPrimary: e.isPrimary,
+            pointerType: e.pointerType,
           }
 
           const pointerDownEvent = new PointerEvent("pointerdown", details)
@@ -444,12 +467,14 @@ export function Sticker({
       // If, instead, this sticker has been clicked then focus it, set it to moving and add the pointer move event
       element.focus()
       if (onReorder) onReorder("up", true, id)
+      capturePointer(e)
+      dragStartRef.current = {
+        pointer: new Vec2(e.clientX, e.clientY),
+        position: position.clone(),
+      }
+      interactionRef.current = STATES.MOVE
       setState(STATES.MOVE)
     }
-  }
-
-  const onImagePointerUp = function () {
-    setState(STATES.IDLE)
   }
 
   // effects for the hooks provided by the component
@@ -526,6 +551,10 @@ export function Sticker({
     const imageSize = new Vec2(width, height)
     setImageDetails(imageSize)
 
+    // position and scale below are computed for this width; the resize effect
+    // corrects them if the stickerbook has changed size since
+    layoutWidthRef.current = parentDimensions.width
+
     if (initialPosition !== undefined) {
       const position = !(initialPosition instanceof Vec2)
         ? // @ts-expect-error: this is an edge case where the position could be just an object
@@ -554,19 +583,22 @@ export function Sticker({
     setState(STATES.IDLE)
   }
 
-  // if the parent stickerbook changes size we need to respond
-  const currentPercentageShift = useRef(parentDimensions.percentageShift)
+  // if the parent stickerbook changes size we need to respond. We compare
+  // against the last width we laid out for rather than relying on
+  // `percentageShift`, which is identical for two consecutive resizes of the
+  // same ratio and would cause the second one to be skipped.
+  const layoutWidthRef = useRef(parentDimensions.width)
   useEffect(() => {
     if (!imageDetails) return
 
-    const percentageShift = parentDimensions.percentageShift
+    const ratio = parentDimensions.width / layoutWidthRef.current
+    layoutWidthRef.current = parentDimensions.width
 
-    if (currentPercentageShift.current !== percentageShift) {
-      currentPercentageShift.current = percentageShift
-      setPosition((cur) => cur.scaleNew(percentageShift))
-      setScale((cur) => cur * percentageShift)
-    }
-  }, [imageDetails, parentDimensions.percentageShift])
+    if (ratio === 1 || !Number.isFinite(ratio)) return
+
+    setPosition((cur) => cur.scaleNew(ratio))
+    setScale((cur) => cur * ratio)
+  }, [imageDetails, parentDimensions.width])
 
   // if image change we need to reload details
   useEffect(() => {
@@ -593,8 +625,10 @@ export function Sticker({
       onFocus={onStickerFocus}
       onKeyDown={onStickerKeyDown}
       onPointerMove={onStickerPointerMove}
-      onPointerLeave={onStickerPointerLeave}
-      onPointerCancel={onStickerPointerLeave}
+      onPointerUp={endInteraction}
+      onPointerCancel={endInteraction}
+      onLostPointerCapture={endInteraction}
+      onPointerLeave={endInteraction}
       {...props}
     >
       <div
@@ -617,7 +651,6 @@ export function Sticker({
           }}
           alt={alt}
           onPointerDown={onImagePointerDown}
-          onPointerUp={onImagePointerUp}
           data-sticker-img
         />
       </div>
@@ -630,7 +663,6 @@ export function Sticker({
           className={styles["Sticker__controll-pin"]}
           style={controlsPinStyle}
           onPointerDown={onPinPointerDown}
-          onPointerUp={onPinPointerUp}
           data-sticker-control-pin
         />
         {onDelete && (

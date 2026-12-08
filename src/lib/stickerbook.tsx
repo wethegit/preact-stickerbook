@@ -7,7 +7,6 @@ import {
   useReducer,
   useState,
 } from "preact/hooks"
-import { Vec2 } from "wtc-math"
 
 import { StickerbookContext } from "./stickerbook-context"
 import { classnames } from "./helpers/classnames"
@@ -16,7 +15,6 @@ import type {
   BackgroundDimensions,
   StickerbookDimensions,
   StickerbookProps,
-  Timeout,
 } from "./types"
 
 import styles from "./stickerbook.module.scss"
@@ -37,7 +35,6 @@ export function Stickerbook({
     percentageShift: 1,
     rendered: false,
   })
-  const [position, setPosition] = useState<Vec2>()
   const [backgroundDetails, setBackgroundDetails] = useReducer<
     BackgroundDimensions[],
     BackgroundDetailsReducer
@@ -71,88 +68,40 @@ export function Stickerbook({
     })
   }, [backgroundDetails, dimensions.width, backgrounds, outputWidth])
 
-  // when the node renders and also when we force resize
+  // Measure synchronously on mount (so stickers render on the first frame),
+  // then follow the wrapper's size. Observing the element rather than the
+  // window also catches container-only resizes (sidebars, grid changes, etc).
   useLayoutEffect(() => {
-    const element = mainRef.current
     const parent = parentRef.current
-    let resizeTimer: Timeout, scrollTimer: Timeout, previousPosition: Vec2
+    if (!parent) return
 
-    const getPosition = function () {
-      if (!element) return
+    const measure = () => {
+      const width = parent.offsetWidth
+      // hidden (e.g. display: none); wait for the observer to report a size
+      if (!width) return
 
-      const rect = element.getBoundingClientRect()
+      const height = (width * outputHeight) / outputWidth
 
-      return new Vec2(rect.left, rect.top)
-    }
+      setDimensions((cur) => {
+        if (cur.rendered && cur.width === width && cur.height === height)
+          return cur
 
-    const onResize = function (init: boolean) {
-      if (!element) return
-      clearTimeout(resizeTimer)
-
-      resizeTimer = setTimeout(() => {
-        if (!parent || !element) return
-
-        const newWidth = parent.offsetWidth
-        const curWidth = element.offsetWidth
-
-        // save position to variable and compare to current position
-        const newPosition = getPosition()!
-
-        if (
-          previousPosition?.x !== newPosition.x ||
-          previousPosition?.y !== newPosition.y
-        ) {
-          previousPosition = newPosition
-          setPosition(newPosition)
+        return {
+          width,
+          height,
+          percentageShift: width / cur.width,
+          rendered: true,
         }
-
-        if (newWidth !== curWidth || init === true) {
-          clearTimeout(resizeTimer)
-          setDimensions((cur) => {
-            return {
-              width: newWidth,
-              height: (element.offsetHeight / curWidth) * newWidth,
-              percentageShift: newWidth / cur.width,
-              rendered: true,
-            }
-          })
-        }
-      }, 300)
+      })
     }
 
-    const onScroll = function () {
-      if (!element) return
+    measure()
 
-      clearTimeout(scrollTimer)
+    const observer = new ResizeObserver(measure)
+    observer.observe(parent)
 
-      scrollTimer = setTimeout(() => {
-        // save position to variable and compare to current position
-        const newPosition = getPosition()!
-        if (
-          previousPosition?.x !== newPosition.x ||
-          previousPosition?.y !== newPosition.y
-        ) {
-          previousPosition = newPosition
-          setPosition(newPosition)
-        }
-      }, 300)
-    }
-
-    const handleResize = () => onResize(false)
-
-    window.addEventListener("resize", handleResize)
-    window.addEventListener("scroll", onScroll)
-
-    onResize(true)
-
-    return () => {
-      clearTimeout(resizeTimer)
-      clearTimeout(scrollTimer)
-
-      window.removeEventListener("resize", handleResize)
-      window.removeEventListener("scroll", onScroll)
-    }
-  }, [])
+    return () => observer.disconnect()
+  }, [outputWidth, outputHeight])
 
   // when background array changes, load each image
   // and save the image's original size
@@ -234,7 +183,6 @@ export function Stickerbook({
           value={{
             parentRef: parentRef.current,
             mainRef: mainRef.current,
-            position,
             dimensions,
           }}
         >
