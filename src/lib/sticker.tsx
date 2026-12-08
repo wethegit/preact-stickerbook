@@ -4,6 +4,7 @@ import { Vec2, Mat2 } from "wtc-math"
 import { StickerbookContext } from "./stickerbook-context"
 import { classnames } from "./helpers/classnames"
 import { shortUrl } from "./helpers/loadUrlAsImage"
+import { alphaAt, createAlphaMap, type AlphaMap } from "./helpers/alphaMap"
 import type { StickerProps, Timeout } from "./types"
 
 import styles from "./sticker.module.scss"
@@ -65,11 +66,8 @@ export function Sticker({
 
   // main refs
   const elementRef = useRef<HTMLDivElement | null>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(document.createElement("canvas"))
-  const ctx = useMemo<CanvasRenderingContext2D>(
-    () => canvasRef.current.getContext("2d")!,
-    []
-  )
+  // the image's alpha channel, for clicking through transparent areas
+  const alphaMapRef = useRef<AlphaMap | null>(null)
   // where the pointer and the sticker were when a move started
   const dragStartRef = useRef<{ pointer: Vec2; position: Vec2 } | null>(null)
   // set while a move/rotate-scale interaction is in progress, so that the
@@ -400,18 +398,17 @@ export function Sticker({
       .add(imageDetails.scaleNew(scale).scale(0.5))
       .scale(1 / scale)
 
-    // Find the image data for the pixel at the transformed mouse coordinates
-    const imageData = ctx.getImageData(
+    // Find the alpha of the pixel at the transformed mouse coordinates
+    const alpha = alphaAt(
+      alphaMapRef.current,
       transformedMousePosition.x,
-      transformedMousePosition.y,
-      1,
-      1
+      transformedMousePosition.y
     )
 
     // I failed on one thing here.
     // I couldn't find an elegant and non hacky way of doing this in a more react/preact manner. 😥
     // If the alpha of the clicked pixel is less than 5%, we want to click *through* the sticker
-    if (imageData.data[3] < 15) {
+    if (alpha < 15) {
       if (e.currentTarget instanceof HTMLElement) {
         // Add the Sticker--checking class to the image. This just ensures that we don't check this sticker again and get stuck in an infinite loop
         e.currentTarget.classList.add("Sticker--checking")
@@ -553,13 +550,8 @@ export function Sticker({
     const img = e.target as HTMLImageElement
     const width = img.width
     const height = img.height
-    // canvas is used to check for click on the transparent area of the image
-    const canvas = canvasRef.current
-
-    canvas.width = width
-    canvas.height = height
-
-    ctx.drawImage(img, 0, 0)
+    // used to check for clicks on the transparent area of the image
+    alphaMapRef.current = createAlphaMap(img)
 
     const imageSize = new Vec2(width, height)
     setImageDetails(imageSize)

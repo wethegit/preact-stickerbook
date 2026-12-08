@@ -33,7 +33,8 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [x] `position`, `rotation`, `scale` leak onto the sticker's DOM node as attributes
 - [x] Sticker images that fail to load (e.g. no CORS) stay stuck in the loading state with no error
 - [x] `addSticker` ids can collide (`Date.now()`); use `crypto.randomUUID()`
-- [ ] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context
+- [x] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context (replaced the canvas with a ≤256 px alpha map read once at load)
+- [ ] Click-through on transparent areas: z-indexes are compared as strings (`"10"` sorts before `"9"`, so the wrong sticker is picked with 10+ stickers), and the pointerdown goes to every sticker underneath, so each one is focused and reordered
 - [ ] Packaging: `preact` peer-only (done), export missing public types (`UseStickerbookReturn`, `OverlayType`)
 - [ ] Remove the hard-coded GIPHY API key from the demo; read it from `VITE_GIPHY_API_KEY`
 

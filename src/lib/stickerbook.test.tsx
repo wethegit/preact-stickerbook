@@ -268,6 +268,30 @@ describe("Sticker", () => {
     expect(box.style.width).toBe("300px")
   })
 
+  it("doesn't create canvases when it rerenders", async () => {
+    mockImageLoad()
+    mockWidth(400)
+    mockCanvas2D()
+
+    const sticker = (order: number) => (
+      <Stickerbook>
+        <Sticker id="a" image="a.png" order={order} />
+      </Stickerbook>
+    )
+    const { container, rerender } = render(sticker(0))
+    await waitFor(() => {
+      if (!container.querySelector("[data-sticker-container]"))
+        throw Error("not loaded yet")
+    })
+
+    const createElement = vi.spyOn(document, "createElement")
+    for (let order = 1; order <= 5; order++) rerender(sticker(order))
+
+    expect(
+      createElement.mock.calls.filter(([tag]) => tag === "canvas")
+    ).toHaveLength(0)
+  })
+
   it("must be used inside a Stickerbook", () => {
     // preact logs the error before rethrowing it
     vi.spyOn(console, "error").mockImplementation(() => {})
