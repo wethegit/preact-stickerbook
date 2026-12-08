@@ -40,6 +40,11 @@ export function Sticker({
   onPosition,
   onScale,
   onRotate,
+  // the sticker's saved state; the component keeps its own copy, and these
+  // would otherwise be spread onto the DOM as attributes
+  position: _position,
+  rotation: _rotation,
+  scale: _scale,
   // others
   className,
   ...props
