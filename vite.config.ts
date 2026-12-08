@@ -1,11 +1,18 @@
-import { defineConfig } from "vite"
+import { defineConfig } from "vitest/config"
 import { resolve } from "node:path"
 import preact from "@preact/preset-vite"
 import dts from "vite-plugin-dts"
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [preact(), dts({ bundleTypes: true, include: ["src/lib"] })],
+  plugins: [
+    preact(),
+    dts({
+      bundleTypes: true,
+      include: ["src/lib"],
+      exclude: ["**/*.test.{ts,tsx}"],
+    }),
+  ],
   build: {
     copyPublicDir: false,
     target: "esnext",
@@ -22,5 +29,10 @@ export default defineConfig({
       // never bundle preact or any of its subpath entries (hooks, jsx-runtime…)
       external: [/^preact(\/.*)?$/],
     },
+  },
+  test: {
+    environment: "happy-dom",
+    include: ["src/**/*.test.{ts,tsx}"],
+    restoreMocks: true,
   },
 })
