@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { Vec2 } from "wtc-math"
+import { Vec2, type Vec2Like } from "wtc-math"
 
 import type { StickerItem } from "../types"
 import { renderSticker } from "./renderSticker"
@@ -135,7 +135,7 @@ describe("renderSticker", () => {
     renderSticker(
       sticker({
         // a plain object: Vec2 turns NaN into 0
-        position: { x: Number.NaN, y: 0.5 } as Vec2,
+        position: { x: Number.NaN, y: 0.5 },
         rotation: Number.NaN,
         scale: Number.NaN,
       }),
@@ -146,7 +146,7 @@ describe("renderSticker", () => {
     expect(lastTransform()).toEqual(withDefaults)
   })
 
-  it("accepts a plain { x, y } position", () => {
+  it("accepts any Vec2Like position", () => {
     renderSticker(
       sticker({ position: new Vec2(0.25, 0.75) }),
       image,
@@ -154,13 +154,20 @@ describe("renderSticker", () => {
     )
     const fromVec2 = lastTransform()
 
-    renderSticker(
-      sticker({ position: { x: 0.25, y: 0.75 } as Vec2 }),
-      image,
-      [400, 300]
-    )
+    const positions: Vec2Like[] = [{ x: 0.25, y: 0.75 }, [0.25, 0.75]]
+    for (const position of positions) {
+      renderSticker(sticker({ position }), image, [400, 300])
+      expect(lastTransform()).toEqual(fromVec2)
+    }
+  })
 
-    expect(lastTransform()).toEqual(fromVec2)
+  it("draws a NaN array position at the default", () => {
+    renderSticker(sticker({}), image, [400, 300])
+    const withDefaults = lastTransform()
+
+    renderSticker(sticker({ position: [Number.NaN, 0.5] }), image, [400, 300])
+
+    expect(lastTransform()).toEqual(withDefaults)
   })
 
   it("rebuilds its context after the old one is lost", () => {

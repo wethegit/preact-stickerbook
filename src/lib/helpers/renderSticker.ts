@@ -192,9 +192,12 @@ export function renderSticker(
   const dims = new Vec2(width, height)
   const d = new Vec2(loadedImage.width, loadedImage.height)
 
-  const hasPosition =
-    isFiniteNumber(sticker.position?.x) && isFiniteNumber(sticker.position?.y)
-  const { x, y } = hasPosition ? sticker.position! : STICKER_DEFAULTS.position
+  // read the raw components: Vec2 turns NaN into 0, which would hide a
+  // broken position instead of falling back to the default
+  const p = sticker.position
+  const [px, py] = Array.isArray(p) ? p : [p?.x, p?.y]
+  const hasPosition = isFiniteNumber(px) && isFiniteNumber(py)
+  const { x, y } = hasPosition ? { x: px, y: py } : STICKER_DEFAULTS.position
 
   const position = new Vec2(x, 1 - y)
   position.multiply(dims).subtract(dims.scaleNew(0.5))

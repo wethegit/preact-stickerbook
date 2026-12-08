@@ -181,6 +181,43 @@ describe("Stickerbook", () => {
 })
 
 describe("Sticker", () => {
+  // positions are saved by consumers, often as JSON: a `Vec2` instance
+  // serialises to `{}`, which silently lost the position on reload
+  it.each([
+    { label: "a plain object", initialPosition: { x: 0.25, y: 0.75 } },
+    { label: "a Vec2", initialPosition: new Vec2(0.25, 0.75) },
+    {
+      label: "an [x, y] array",
+      initialPosition: [0.25, 0.75] as [number, number],
+    },
+  ])(
+    "starts at $label initialPosition and reports a plain position",
+    async ({ initialPosition }) => {
+      mockImageLoad()
+      mockWidth(400)
+      mockCanvas2D()
+      const onPosition = vi.fn()
+
+      render(
+        <Stickerbook>
+          <Sticker
+            id="a"
+            image="a.png"
+            order={0}
+            initialPosition={initialPosition}
+            onPosition={onPosition}
+          />
+        </Stickerbook>
+      )
+      await waitFor(() => expect(onPosition).toHaveBeenCalled())
+
+      const [position, id] = onPosition.mock.lastCall!
+      expect(id).toBe("a")
+      expect(position).toStrictEqual({ x: 0.25, y: 0.75 })
+      expect(JSON.parse(JSON.stringify(position))).toEqual({ x: 0.25, y: 0.75 })
+    }
+  )
+
   // deleting a sticker right after moving it used to report the position of
   // a sticker that no longer existed, which crashed `patchSticker`
   it("doesn't report its position after it is removed", () => {
@@ -215,7 +252,7 @@ describe("Sticker", () => {
           id="a"
           image="a.png"
           order={0}
-          position={new Vec2(0.25, 0.75)}
+          position={{ x: 0.25, y: 0.75 }}
           rotation={1}
           scale={0.2}
           data-testid="sticker"

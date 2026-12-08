@@ -454,9 +454,10 @@ export function Sticker({
         // by multiplying it back to whatever size you need
         if (position)
           onPosition(
-            position.divideNew(
-              new Vec2(parentDimensions.width, parentDimensions.height)
-            ),
+            {
+              x: position.x / parentDimensions.width,
+              y: position.y / parentDimensions.height,
+            },
             id
           )
       }, 100)
@@ -520,18 +521,13 @@ export function Sticker({
     // corrects them if the stickerbook has changed size since
     layoutWidthRef.current = parentDimensions.width
 
-    if (initialPosition !== undefined) {
-      const position = !(initialPosition instanceof Vec2)
-        ? // @ts-expect-error: this is an edge case where the position could be just an object
-          new Vec2(initialPosition.x, initialPosition.y)
-        : initialPosition
-
+    if (initialPosition !== undefined)
       setPosition(
-        position.multiplyNew(
-          new Vec2(parentDimensions.width, parentDimensions.height)
-        )
+        new Vec2()
+          .resetToVector(initialPosition)
+          .multiply(new Vec2(parentDimensions.width, parentDimensions.height))
       )
-    } else
+    else
       setPosition(
         new Vec2(parentDimensions.width / 2, parentDimensions.height / 2)
       )
