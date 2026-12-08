@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { act, renderHook } from "@testing-library/preact"
-import { Vec2 } from "wtc-math"
 
 import { useStickerbook } from "./use-stickerbook"
 
@@ -44,7 +43,7 @@ describe("useStickerbook", () => {
     const { result } = renderHook(() =>
       useStickerbook({ initialStickers: initialStickers() })
     )
-    const position = new Vec2(0.5, 0.5)
+    const position = { x: 0.5, y: 0.5 }
 
     act(() => {
       result.current.onPositionSticker(position, "a")

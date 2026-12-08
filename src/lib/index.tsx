@@ -20,6 +20,7 @@ export type {
   ExportReturn,
 } from "./helpers/exportStickerbook"
 export type { PatchStickerOptions } from "./helpers/patchSticker"
+export type { Vec2Like } from "wtc-math"
 export type { ReorderStickerOptions } from "./helpers/reorderSticker"
 
 export type {
