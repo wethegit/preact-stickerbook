@@ -24,6 +24,7 @@ export type {
   OnPositionHandler,
   OnScaleHandler,
   OnRotateHandler,
+  OnErrorHandler,
   OnAddStickerHandler,
   StickerProps,
   UseStickerbookProps,

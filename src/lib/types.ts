@@ -128,6 +128,8 @@ export type OnScaleHandler = (scale: number, id: string) => void
 
 export type OnRotateHandler = (rotation: number, id: string) => void
 
+export type OnErrorHandler = (error: Error, id: string) => void
+
 export type OnAddStickerHandler = (newSticker: {
   image: string
   alt?: string
@@ -175,6 +177,13 @@ export interface StickerProps extends StickerItem {
    * A callback function to be called when the _rotation_ of the `Sticker` changed.
    */
   onRotate?: OnRotateHandler
+  /**
+   * Called when the sticker's `image` fails to load, e.g. a broken URL or an
+   * image served without CORS headers (the image is loaded with
+   * `crossOrigin="anonymous"` so it can be hit-tested and exported). The
+   * sticker renders nothing. Without this the error is logged to the console.
+   */
+  onError?: OnErrorHandler
   className?: string
 }
 

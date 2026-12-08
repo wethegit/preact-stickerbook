@@ -6,6 +6,7 @@ import { addSticker } from "./addSticker"
 import { createId } from "./createId"
 import { deleteSticker } from "./deleteSticker"
 import { exportStickerbook } from "./exportStickerbook"
+import { loadUrlAsImage } from "./loadUrlAsImage"
 import { patchSticker } from "./patchSticker"
 import { reorderSticker } from "./reorderSticker"
 
@@ -317,5 +318,37 @@ describe("exportStickerbook", () => {
     await expect(
       exportStickerbook({ outputWidth: 10, outputHeight: 10, format: "blob" })
     ).resolves.toBe(blob)
+  })
+})
+
+describe("loadUrlAsImage", () => {
+  function mockImageError() {
+    vi.stubGlobal(
+      "Image",
+      class {
+        onerror: ((e: Event) => void) | null = null
+        set src(_: string) {
+          setTimeout(() => this.onerror?.(new Event("error")))
+        }
+      }
+    )
+  }
+
+  it("rejects with an Error naming the URL", async () => {
+    mockImageError()
+
+    await expect(loadUrlAsImage("missing.png")).rejects.toThrow(
+      "Failed to load image: missing.png"
+    )
+  })
+
+  it("shortens long data URLs in the message", async () => {
+    mockImageError()
+    const url = `data:image/png;base64,${"A".repeat(5000)}`
+
+    const error = await loadUrlAsImage(url).catch((e: Error) => e)
+
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message.length).toBeLessThan(200)
   })
 })

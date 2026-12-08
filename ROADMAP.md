@@ -31,7 +31,7 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [x] Deleting a sticker within 100ms of moving it crashes (position callback has no cleanup); helpers should no-op on unknown ids instead of throwing inside state updaters
 - [x] `deleteSticker` / `reorderSticker` / `patchSticker` mutate the sticker objects they're given
 - [x] `position`, `rotation`, `scale` leak onto the sticker's DOM node as attributes
-- [ ] Sticker images that fail to load (e.g. no CORS) stay stuck in the loading state with no error
+- [x] Sticker images that fail to load (e.g. no CORS) stay stuck in the loading state with no error
 - [x] `addSticker` ids can collide (`Date.now()`); use `crypto.randomUUID()`
 - [ ] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context
 - [ ] Packaging: `preact` peer-only (done), export missing public types (`UseStickerbookReturn`, `OverlayType`)
