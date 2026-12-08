@@ -1,7 +1,11 @@
-import { ComponentChildren } from "preact"
+import type { ComponentChildren } from "preact"
 import type { Vec2 } from "wtc-math"
 
-import { EXPORT_FORMATS, ORDER_DIRECTIONS, OVERLAY_TYPES } from "./helpers"
+import type {
+  EXPORT_FORMATS,
+  ORDER_DIRECTIONS,
+  OVERLAY_TYPES,
+} from "./helpers/consts"
 import type { Dispatch, StateUpdater } from "preact/hooks"
 
 export interface StickerItem {

@@ -1,4 +1,4 @@
-import { OverlayType } from "../types"
+import type { OverlayType } from "../types"
 import { loadUrlAsImage } from "./loadUrlAsImage"
 
 interface CoverCanvasOptions {
