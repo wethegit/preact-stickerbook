@@ -1,8 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen, waitFor } from "@testing-library/preact"
 
+import { Vec2 } from "wtc-math"
+
 import { Stickerbook } from "./stickerbook"
 import { Sticker } from "./sticker"
+
+/**
+ * happy-dom doesn't load images: report every `new Image()` as loaded, at
+ * `width` × `height`, on the next tick
+ */
+function mockImageLoad(width: number, height: number) {
+  vi.stubGlobal(
+    "Image",
+    class {
+      width = width
+      height = height
+      crossOrigin = ""
+      onload: ((e: { target: unknown }) => void) | null = null
+      set src(_: string) {
+        setTimeout(() => this.onload?.({ target: this }))
+      }
+    }
+  )
+}
 
 /** happy-dom does no layout, so give every element a width */
 function mockWidth(width: number) {
@@ -50,18 +71,7 @@ describe("Stickerbook", () => {
   })
 
   it("tiles only `pattern` backgrounds; untyped ones cover like `scene`", async () => {
-    // happy-dom doesn't load images; report a 100×50 image on the next tick
-    vi.stubGlobal(
-      "Image",
-      class {
-        width = 100
-        height = 50
-        onload: ((e: { target: unknown }) => void) | null = null
-        set src(_: string) {
-          setTimeout(() => this.onload?.({ target: this }))
-        }
-      }
-    )
+    mockImageLoad(100, 50)
     mockWidth(400)
 
     const { container } = render(
@@ -149,6 +159,35 @@ describe("Sticker", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("doesn't put its saved position, rotation or scale on the DOM", async () => {
+    mockImageLoad(100, 100)
+    mockWidth(400)
+    // happy-dom has no 2D canvas; the sticker only draws to it for hit tests
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+    } as never)
+
+    render(
+      <Stickerbook>
+        <Sticker
+          id="a"
+          image="a.png"
+          order={0}
+          position={new Vec2(0.25, 0.75)}
+          rotation={1}
+          scale={0.2}
+          data-testid="sticker"
+        />
+      </Stickerbook>
+    )
+    const sticker = await waitFor(() => screen.getByTestId("sticker"))
+
+    for (const name of ["position", "rotation", "scale"])
+      expect(sticker.hasAttribute(name)).toBe(false)
+    // other attributes still pass through
+    expect(sticker.getAttribute("data-testid")).toBe("sticker")
   })
 
   it("must be used inside a Stickerbook", () => {
