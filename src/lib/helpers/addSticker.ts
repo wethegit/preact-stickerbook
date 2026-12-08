@@ -1,7 +1,7 @@
 import type { StickerItem } from "../types"
 import { createId } from "./createId"
 
-interface AddStickerOptions {
+export interface AddStickerOptions {
   stickers: StickerItem[]
   sticker: Omit<StickerItem, "id" | "order">
 }
