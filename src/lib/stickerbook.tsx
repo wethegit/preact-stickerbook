@@ -54,7 +54,8 @@ export function Stickerbook({
     if (!backgrounds.length || !backgroundDetails.length) return [{}]
 
     return backgrounds.map((bg, i) => {
-      if (bg.type === "scene" || !backgroundDetails[i]) return {}
+      // anything but a pattern is a scene, which the stylesheet covers
+      if (bg.type !== "pattern" || !backgroundDetails[i]) return {}
 
       // calculate new size based on generated image
       // backgrounds should base themselves on the size of the stickerbook

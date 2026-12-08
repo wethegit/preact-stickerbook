@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, screen } from "@testing-library/preact"
+import { cleanup, render, screen, waitFor } from "@testing-library/preact"
 
 import { Stickerbook } from "./stickerbook"
 import { Sticker } from "./sticker"
@@ -47,6 +47,45 @@ describe("Stickerbook", () => {
         "[data-stickerbook-background], [data-stickerbook-frame], [data-stickerbook-foreground]"
       )
     ).toBeNull()
+  })
+
+  it("tiles only `pattern` backgrounds; untyped ones cover like `scene`", async () => {
+    // happy-dom doesn't load images; report a 100×50 image on the next tick
+    vi.stubGlobal(
+      "Image",
+      class {
+        width = 100
+        height = 50
+        onload: ((e: { target: unknown }) => void) | null = null
+        set src(_: string) {
+          setTimeout(() => this.onload?.({ target: this }))
+        }
+      }
+    )
+    mockWidth(400)
+
+    const { container } = render(
+      <Stickerbook
+        outputWidth={800}
+        outputHeight={400}
+        backgrounds={[
+          { image: "untyped.png" },
+          { image: "scene.png", type: "scene" },
+          { image: "pattern.png", type: "pattern" },
+        ]}
+      />
+    )
+    const [untyped, scene, pattern] = Array.from(
+      container.querySelectorAll<HTMLElement>("[data-stickerbook-background]")
+    )
+
+    // the pattern is drawn at its size relative to the output: 100 × 400/800
+    await waitFor(() => expect(pattern.style.backgroundSize).toBe("50px auto"))
+    expect(pattern.style.backgroundRepeat).toBe("repeat")
+    for (const cover of [untyped, scene]) {
+      expect(cover.style.backgroundRepeat).toBe("")
+      expect(cover.style.backgroundSize).toBe("")
+    }
   })
 
   it("sizes the board to its container, keeping the output ratio", () => {
