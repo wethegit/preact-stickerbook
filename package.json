@@ -34,7 +34,8 @@
     "lint": "npm run lint:scripts && npm run lint:styles",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "changeset": "changeset"
   },
   "dependencies": {
     "wtc-math": "^1.5.0",
@@ -44,6 +45,8 @@
     "preact": "^10.13.1"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
     "@microsoft/api-extractor": "^7.60.2",
     "@preact/preset-vite": "^2.10.6",
