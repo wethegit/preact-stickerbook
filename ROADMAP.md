@@ -13,9 +13,7 @@ Work towards **v6**.
 - [x] Releases with Changesets and npm trusted publishing (replaces the publish-on-every-push workflow)
 - [x] CI: current actions, format check, CodeQL v4
 - [x] Dependabot: grouped updates, allow major versions, GitHub Actions updates
-- [ ] Consider requiring a changeset on PRs (changeset bot or a status check)
 - [x] Vitest + Testing Library, with tests for the sticker helpers, `useStickerbook` and `Stickerbook`
-- [ ] Sticker interaction tests (drag, rotate/scale, keyboard, transparent click-through) using Vitest browser mode, since they need real layout, image loading and canvas
 - [ ] Evaluate Preact 11 and widen the peer range
 
 ## Fixes
