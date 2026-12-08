@@ -3,6 +3,7 @@ import { Vec2, Mat2 } from "wtc-math"
 
 import { StickerbookContext } from "./stickerbook-context"
 import { classnames } from "./helpers/classnames"
+import { shortUrl } from "./helpers/loadUrlAsImage"
 import type { StickerProps, Timeout } from "./types"
 
 import styles from "./sticker.module.scss"
@@ -19,6 +20,7 @@ enum STATES {
   IDLE = 1,
   ROTATESCALE = 2,
   MOVE = 3,
+  ERROR = 4,
 }
 
 const ROTATION_BUTTON_OFFSET = 0.785
@@ -40,6 +42,7 @@ export function Sticker({
   onPosition,
   onScale,
   onRotate,
+  onError,
   // the sticker's saved state; the component keeps its own copy, and these
   // would otherwise be spread onto the DOM as attributes
   position: _position,
@@ -616,12 +619,26 @@ export function Sticker({
 
     const img = new Image()
     img.onload = init
+    img.onerror = () => {
+      setState(STATES.ERROR)
+      const error = Error(
+        `Sticker "${id}" failed to load its image: ${shortUrl(image)}`
+      )
+      if (onError) onError(error, id)
+      else console.error(error)
+    }
     img.crossOrigin = "anonymous"
     img.src = image
+
+    // ignore the previous image if it finishes loading after a change
+    return () => {
+      img.onload = null
+      img.onerror = null
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [image])
 
-  if (state === STATES.LOADING) return null
+  if (state === STATES.LOADING || state === STATES.ERROR) return null
 
   return (
     <div
