@@ -285,9 +285,37 @@ describe("exportStickerbook", () => {
     ).rejects.toThrow(/format/)
   })
 
-  it("rejects when there is no size", async () => {
+  it.each([
+    [0, 0],
+    [100, 0],
+    [0, 100],
+    [-1, 100],
+    [Number.NaN, 100],
+  ])("rejects an output size of %s × %s", async (outputWidth, outputHeight) => {
     await expect(
-      exportStickerbook({ outputWidth: 0, outputHeight: 0, format: "canvas" })
+      exportStickerbook({ outputWidth, outputHeight, format: "canvas" })
     ).rejects.toThrow(/outputWidth/)
+  })
+
+  it("rejects when the canvas can't be encoded", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+      // browsers call back asynchronously
+      (callback) => void setTimeout(() => callback(null))
+    )
+
+    await expect(
+      exportStickerbook({ outputWidth: 10, outputHeight: 10, format: "blob" })
+    ).rejects.toThrow(/blob/)
+  })
+
+  it("resolves with the encoded blob", async () => {
+    const blob = new Blob(["png"], { type: "image/png" })
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+      (callback) => void setTimeout(() => callback(blob))
+    )
+
+    await expect(
+      exportStickerbook({ outputWidth: 10, outputHeight: 10, format: "blob" })
+    ).resolves.toBe(blob)
   })
 })

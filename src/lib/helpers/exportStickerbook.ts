@@ -58,8 +58,8 @@ export async function exportStickerbook<T extends ExportFormat>({
   outputHeight,
   format,
 }: ExportStickerbookOptions<T>): Promise<ExportReturn<T>> {
-  if (!outputWidth && !outputHeight)
-    throw Error("'outputWidth' and 'outputHeight' needs to be bigger than 0")
+  if (!(outputWidth > 0) || !(outputHeight > 0))
+    throw Error("'outputWidth' and 'outputHeight' need to be bigger than 0")
 
   if (!EXPORT_FORMATS.includes(format))
     throw Error(
@@ -141,15 +141,13 @@ export async function exportStickerbook<T extends ExportFormat>({
   // download
   if (format === "canvas") return outputCanvas as ExportReturn<T>
 
+  // toBlob reports failure (e.g. a canvas too large to encode) by passing
+  // null, and throws synchronously for a tainted canvas
   const blob = await new Promise<Blob>((resolve, reject) => {
-    try {
-      outputCanvas.toBlob((blob) => {
-        if (!blob) throw Error("Failed to create blob")
-        resolve(blob)
-      })
-    } catch (err) {
-      reject(err)
-    }
+    outputCanvas.toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(Error("Failed to create a blob from the canvas"))
+    })
   })
 
   if (format === "blob") return blob as ExportReturn<T>

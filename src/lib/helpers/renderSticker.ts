@@ -1,19 +1,22 @@
-import { createTexture, createRenderer } from "wtc-simplegl"
 import { Vec2, Mat3 } from "wtc-math"
 
 import type { StickerItem } from "../types"
 
 type Size = [number, number]
 
-interface Components {
-  gl: WebGL2RenderingContext
-  initialized: boolean
-  canvas: HTMLCanvasElement
-  renderer: ReturnType<typeof createRenderer>
-}
+/**
+ * Used for stickers that have no `position`, `scale` or `rotation` yet, e.g.
+ * ones exported before they were ever mounted or moved. These match what
+ * `Sticker` does on mount: centred, unrotated, at 0.3× the image's size.
+ */
+const STICKER_DEFAULTS = {
+  position: { x: 0.5, y: 0.5 },
+  rotation: 0,
+  /** A plain multiplier of the image's size, like `Sticker`'s `defaultScale`. */
+  imageScale: 0.3,
+} as const
 
 const vert = `#version 300 es
-
 in vec2 position;
 in vec2 uv;
 out vec2 v_uv;
@@ -21,193 +24,183 @@ uniform vec2 u_resolution;
 uniform mat3 u_transform;
 void main() {
   v_uv = uv;
-
   vec2 pos = (vec3(position, 1) * u_transform).xy;
-
-  // gl_Position = vec4(position, 0, 1);
   gl_Position = vec4(pos / u_resolution * 2., 0, 1);
 }`
 
 const frag = `#version 300 es
-
 precision highp float;
 in vec2 v_uv;
 out vec4 color;
 uniform sampler2D s_main;
-uniform vec2 u_resolution;
 void main() {
-  vec2 uv = v_uv;
-
-  color = texture(s_main, uv);
+  color = texture(s_main, v_uv);
 }`
 
-const components: Components = {} as Components
-let dims: Vec2
+// A unit quad centred on the origin: x, y, u, v per vertex.
+// prettier-ignore
+const QUAD = new Float32Array([
+  -0.5, -0.5, 0, 0,
+   0.5, -0.5, 1, 0,
+   0.5,  0.5, 1, 1,
+   0.5,  0.5, 1, 1,
+  -0.5,  0.5, 0, 1,
+  -0.5, -0.5, 0, 0,
+])
 
+interface Renderer {
+  canvas: HTMLCanvasElement
+  gl: WebGL2RenderingContext
+  uniforms: {
+    resolution: WebGLUniformLocation | null
+    transform: WebGLUniformLocation | null
+  }
+}
+
+let renderer: Renderer | null = null
+
+function compile(gl: WebGL2RenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type)!
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+    throw Error(
+      `Sticker shader failed to compile: ${gl.getShaderInfoLog(shader)}`
+    )
+  return shader
+}
+
+function createRenderer(): Renderer {
+  const canvas = document.createElement("canvas")
+  const gl = canvas.getContext("webgl2", {
+    alpha: true,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: true,
+  })
+  if (!gl) throw Error("Exporting stickers requires WebGL2")
+
+  const program = gl.createProgram()
+  const vs = compile(gl, gl.VERTEX_SHADER, vert)
+  const fs = compile(gl, gl.FRAGMENT_SHADER, frag)
+  gl.attachShader(program, vs)
+  gl.attachShader(program, fs)
+  gl.bindAttribLocation(program, 0, "position")
+  gl.bindAttribLocation(program, 1, "uv")
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(
+      `Sticker shader failed to link: ${gl.getProgramInfoLog(program)}`
+    )
+  gl.deleteShader(vs)
+  gl.deleteShader(fs)
+
+  const vao = gl.createVertexArray()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, QUAD, gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0)
+  gl.enableVertexAttribArray(1)
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8)
+
+  gl.useProgram(program)
+  gl.uniform1i(gl.getUniformLocation(program, "s_main"), 0)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+  gl.clearColor(0, 0, 0, 0)
+
+  return {
+    canvas,
+    gl,
+    uniforms: {
+      resolution: gl.getUniformLocation(program, "u_resolution"),
+      transform: gl.getUniformLocation(program, "u_transform"),
+    },
+  }
+}
+
+const isFiniteNumber = (n: unknown): n is number =>
+  typeof n === "number" && Number.isFinite(n)
+
+/**
+ * Draws one sticker, transformed, onto a transparent canvas of `canvasSize`.
+ * The canvas is shared between calls, so draw it somewhere before calling
+ * this again.
+ */
 export function renderSticker(
   sticker: StickerItem,
   loadedImage: HTMLImageElement,
   canvasSize: Size
 ) {
-  if (
-    typeof sticker.position === "undefined" ||
-    typeof sticker.position.x === "undefined" ||
-    typeof sticker.position.y === "undefined" ||
-    isNaN(sticker.position.x) ||
-    isNaN(sticker.position.y)
-  ) {
-    throw Error("Sticker position is not defined")
-  }
+  // A lost context (e.g. GPU reset or too many contexts) can't be reused.
+  if (!renderer || renderer.gl.isContextLost()) renderer = createRenderer()
 
-  if (typeof sticker.scale === "undefined" || isNaN(sticker.scale)) {
-    throw Error("Sticker scale is not defined")
-  }
+  const { gl, canvas, uniforms } = renderer
 
-  if (typeof sticker.rotation === "undefined" || isNaN(sticker.rotation)) {
-    throw Error("Sticker rotation is not defined")
-  }
+  // Resizing also clears the canvas.
+  canvas.width = canvasSize[0]
+  canvas.height = canvasSize[1]
+  gl.viewport(0, 0, canvas.width, canvas.height)
+  gl.clear(gl.COLOR_BUFFER_BIT)
 
-  initApplication(canvasSize)
-
-  const { gl, canvas: c } = components
-
-  const texture = createTexture(gl, {
-    img: loadedImage,
-    minFilter: gl.LINEAR_MIPMAP_LINEAR,
-  })
-
+  const dims = new Vec2(canvas.width, canvas.height)
   const d = new Vec2(loadedImage.width, loadedImage.height)
 
-  const size = new Mat3(d.width, 0, 0, 0, d.height, 0, 0, 0, 1)
+  const hasPosition =
+    isFiniteNumber(sticker.position?.x) && isFiniteNumber(sticker.position?.y)
+  const { x, y } = hasPosition ? sticker.position! : STICKER_DEFAULTS.position
 
-  // const position = sticker.position.subtractNew(new Vec2(0.5)).scale(c.width);
-
-  const position = sticker.position.clone()
-
-  position.y = 1 - position.y
+  const position = new Vec2(x, 1 - y)
   position.multiply(dims).subtract(dims.scaleNew(0.5))
 
-  const scale = (sticker.scale * c.width) / Math.min(d.x, d.y) / 0.5
+  const scale = isFiniteNumber(sticker.scale)
+    ? (sticker.scale * canvas.width) / Math.min(d.x, d.y) / 0.5
+    : STICKER_DEFAULTS.imageScale
 
-  const a = sticker.rotation
+  const a = isFiniteNumber(sticker.rotation)
+    ? sticker.rotation
+    : STICKER_DEFAULTS.rotation
 
+  const size = new Mat3(d.width, 0, 0, 0, d.height, 0, 0, 0, 1)
+  // prettier-ignore
   const rotation = new Mat3(
-    Math.cos(a),
-    Math.sin(a),
-    0,
-    -Math.sin(a),
-    Math.cos(a),
-    0,
-    0,
-    0,
-    1
+    Math.cos(a), Math.sin(a), 0,
+    -Math.sin(a), Math.cos(a), 0,
+    0, 0, 1
   )
-  // rotation = rotationPoint.multiplyNew(rotation).multiply(rotationPoint.invertNew())
+  // prettier-ignore
   const transform = new Mat3(
-    scale,
-    0,
-    position.x,
-    0,
-    scale,
-    position.y,
-    0,
-    0,
-    1
+    scale, 0, position.x,
+    0, scale, position.y,
+    0, 0, 1
   )
+  const matrix = size.multiplyNew(rotation).multiply(transform)
 
-  const sizeTransformationMatrix = size
-    .multiplyNew(rotation)
-    .multiply(transform)
-
-  // const sizeTransformationMatrix = rotation;
-
-  renderProgram(gl, 0, texture, [
-    ["u_transform", sizeTransformationMatrix.array],
-  ])
-
-  return components.canvas
-}
-
-function initApplication(size: Size) {
-  let c = components.canvas
-
-  if (components.initialized !== true) {
-    c = document.createElement("canvas")
-
-    const gl = c.getContext("webgl2", {
-      alpha: true,
-      premultipliedAlpha: false,
-      preserveDrawingBuffer: true,
-    })!
-
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-    gl.clearColor(0, 0, 0, 0)
-
-    components.canvas = c
-    components.gl = gl
-
-    initProgram(gl)
-
-    components.renderer.bindVAOs()
-
-    components.initialized = true
-  }
-
-  c.width = size[0]
-  c.height = size[1]
-
-  dims = new Vec2(c.width, c.height)
-
-  return c
-}
-
-function initProgram(gl: WebGL2RenderingContext) {
-  const position = new Float32Array([
-    -0.5, -0.5, 0.5, -0.5, 0.5, 0.5,
-
-    0.5, 0.5, -0.5, 0.5, -0.5, -0.5,
-  ])
-  const uvs = new Float32Array([0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0])
-
-  components.renderer = createRenderer(gl, {
-    vert,
-    frag,
-    attributes: {
-      position: { data: position, size: 2 },
-      uv: { data: uvs, size: 2 },
-    },
-    count: 6,
-  })
-}
-
-function renderProgram(
-  gl: WebGL2RenderingContext,
-  delta: number,
-  texture: WebGLTexture,
-  uniforms: Array<[string, unknown]>
-) {
-  // render to the canvas (setting null for target)
-  // gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
-
-  // Bind the read texture - this sis what was rendered last frame
+  const texture = gl.createTexture()
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D, texture)
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    loadedImage
+  )
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR
+  )
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.generateMipmap(gl.TEXTURE_2D)
 
-  // bind the output texture uniform
-  components.renderer.bindUniform("s_main", 0)
-  components.renderer.bindUniform("u_time", delta * 0.001)
-  components.renderer.bindUniform("u_resolution", [
-    gl.canvas.width,
-    gl.canvas.height,
-  ])
+  gl.uniform2f(uniforms.resolution, canvas.width, canvas.height)
+  gl.uniformMatrix3fv(uniforms.transform, false, matrix.array)
+  gl.drawArrays(gl.TRIANGLES, 0, 6)
 
-  for (const [name, value] of uniforms)
-    components.renderer.bindUniform(name, value)
+  gl.deleteTexture(texture)
 
-  // Render the output
-  components.renderer.render({
-    width: gl.canvas.width,
-    height: gl.canvas.height,
-  })
+  return canvas
 }

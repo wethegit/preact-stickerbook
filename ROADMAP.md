@@ -20,12 +20,12 @@ Work towards **v6**.
 
 Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch its test to `it`.
 
-- [ ] Replace `wtc-simplegl` with direct WebGL2 in `renderSticker`. The use case is one shader pair, a quad and a texture per sticker, so it doesn't need a dependency. While there:
+- [x] Replace `wtc-simplegl` with direct WebGL2 in `renderSticker`. The use case is one shader pair, a quad and a texture per sticker, so it doesn't need a dependency. While there:
   - delete each sticker texture after drawing (they currently leak on every export)
   - drop the unused `u_time` uniform
   - remove the `wtc-simplegl` module declaration in `src/types.d.ts`, which also clears the `TS7016` warning in the build
-- [ ] `exportStickerbook`: stickers that were never moved, scaled or rotated have no `position`/`scale`/`rotation`, so export throws; fall back to defaults
-- [ ] `exportStickerbook`: `toBlob` failure never rejects (the promise hangs); size validation uses `&&` instead of `||`
+- [x] `exportStickerbook`: stickers that were never moved, scaled or rotated have no `position`/`scale`/`rotation`, so export throws; fall back to defaults
+- [x] `exportStickerbook`: `toBlob` failure never rejects (the promise hangs); size validation uses `&&` instead of `||`
 - [ ] Backgrounds with no `type` tile in the preview but cover in the export; default to `scene` in both
 - [x] Deleting a sticker within 100ms of moving it crashes (position callback has no cleanup); helpers should no-op on unknown ids instead of throwing inside state updaters
 - [x] `deleteSticker` / `reorderSticker` / `patchSticker` mutate the sticker objects they're given
