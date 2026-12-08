@@ -89,6 +89,29 @@ describe("Stickerbook", () => {
 })
 
 describe("Sticker", () => {
+  // deleting a sticker right after moving it used to report the position of
+  // a sticker that no longer existed, which crashed `patchSticker`
+  it("doesn't report its position after it is removed", () => {
+    vi.useFakeTimers()
+    mockWidth(400)
+    const onPosition = vi.fn()
+
+    try {
+      const { unmount } = render(
+        <Stickerbook>
+          <Sticker id="a" image="a.png" order={0} onPosition={onPosition} />
+        </Stickerbook>
+      )
+
+      unmount()
+      vi.runAllTimers()
+
+      expect(onPosition).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("must be used inside a Stickerbook", () => {
     // preact logs the error before rethrowing it
     vi.spyOn(console, "error").mockImplementation(() => {})
