@@ -19,6 +19,13 @@ import type {
 
 import styles from "./stickerbook.module.scss"
 
+/** Inline styles for a `pattern` background (Preact 11 moved `JSX.CSSProperties`) */
+interface BackgroundStyle {
+  backgroundPosition?: string
+  backgroundRepeat?: string
+  backgroundSize?: string
+}
+
 export function Stickerbook({
   backgrounds = [],
   foregrounds = [],
@@ -28,7 +35,7 @@ export function Stickerbook({
   children,
   className,
   ...props
-}: StickerbookProps) {
+}: StickerbookProps): JSX.Element {
   const [dimensions, setDimensions] = useState<StickerbookDimensions>({
     width: outputWidth,
     height: outputHeight,
@@ -50,7 +57,7 @@ export function Stickerbook({
 
   // Determine CSS styles for the Background image element,
   // based on the type of background ("scene" or "pattern")
-  const backgroundStyles = useMemo<JSX.CSSProperties[]>(() => {
+  const backgroundStyles = useMemo<BackgroundStyle[]>(() => {
     if (!backgrounds.length || !backgroundDetails.length) return [{}]
 
     return backgrounds.map((bg, i) => {

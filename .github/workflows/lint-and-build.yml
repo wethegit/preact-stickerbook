@@ -48,3 +48,45 @@ jobs:
 
       - name: Check public types are exported
         run: npm run check:types
+
+      - name: Check the published types type-check in an app
+        run: npm run check:consumer
+
+  preact-10:
+    # Development uses Preact 11; the peer range also allows Preact 10
+    name: Preact 10 compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # the oldest version the peer range allows
+      - name: Test with Preact 10.13.1
+        run: |
+          npm install --no-save preact@10.13.1
+          npm test
+
+      # the oldest version whose `preact/hooks` types the declarations need
+      - name: Check the published types with Preact 10.16.0
+        run: |
+          npm install --no-save preact@10.16.0
+          npm run check:consumer
+
+      - name: Test and check types with the latest Preact 10
+        run: |
+          npm install --no-save preact@10
+          npm test
+          npm run check:consumer

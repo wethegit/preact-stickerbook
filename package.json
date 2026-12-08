@@ -29,6 +29,7 @@
     "dev": "vite",
     "build": "vite build",
     "check:types": "node scripts/check-public-types.js",
+    "check:consumer": "tsc -p test/consumer",
     "preview": "vite preview",
     "lint:scripts": "eslint .",
     "lint:styles": "stylelint \"src/**/*.{css,scss}\"",
@@ -44,7 +45,7 @@
     "wtc-math": "^1.5.0"
   },
   "peerDependencies": {
-    "preact": "^10.13.1"
+    "preact": "^10.13.1 || ^11.0.0"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^2.0.1",
@@ -63,7 +64,7 @@
     "lint-staged": "^17.7.0",
     "postcss": "^8.5.34",
     "postcss-scss": "^4.0.9",
-    "preact": "^10.29.8",
+    "preact": "^11.3.0",
     "prettier": "^3.10.2",
     "sass": "^1.108.2",
     "stylelint": "^17.16.0",

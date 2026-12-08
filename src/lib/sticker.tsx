@@ -1,3 +1,4 @@
+import type { JSX } from "preact"
 import { useEffect, useContext, useMemo, useRef, useState } from "preact/hooks"
 import { Vec2, Mat2 } from "wtc-math"
 
@@ -52,7 +53,7 @@ export function Sticker({
   // others
   className,
   ...props
-}: StickerProps) {
+}: StickerProps): JSX.Element | null {
   // parent stickerbook information
   const stickerContext = useContext(StickerbookContext)
 
@@ -86,9 +87,9 @@ export function Sticker({
   const [rotationOffset, setRotationOffset] = useState(0)
   const [imageDetails, setImageDetails] = useState<Vec2>()
   // hooks refs for delayed callback
-  const onPositionTimer = useRef<Timeout | undefined>()
-  const onScaleTimer = useRef<Timeout | undefined>()
-  const onRotateTimer = useRef<Timeout | undefined>()
+  const onPositionTimer = useRef<Timeout | undefined>(undefined)
+  const onScaleTimer = useRef<Timeout | undefined>(undefined)
+  const onRotateTimer = useRef<Timeout | undefined>(undefined)
 
   // Composed variables
   const radius = useMemo(() => {
