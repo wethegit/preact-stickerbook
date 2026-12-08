@@ -1,6 +1,6 @@
 import type { OrderDirection, StickerItem } from "../types"
 
-interface ReorderStickerOptions {
+export interface ReorderStickerOptions {
   id: string
   direction: OrderDirection
   extreme: boolean

@@ -1,7 +1,7 @@
 import type { Vec2 } from "wtc-math"
 import type { StickerItem } from "../types"
 
-type PatchStickerOptions = {
+export type PatchStickerOptions = {
   stickers: StickerItem[]
   id: string
 } & (

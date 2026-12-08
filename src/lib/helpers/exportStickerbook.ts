@@ -11,7 +11,7 @@ import { loadUrlAsImage } from "./loadUrlAsImage"
 import { renderSticker } from "./renderSticker"
 import { EXPORT_FORMATS } from "./consts"
 
-interface ExportStickerbookOptions<T extends ExportFormat> {
+export interface ExportStickerbookOptions<T extends ExportFormat> {
   /**
    * A canvas element to draw to. If not provided, a new canvas will be created.
    */
@@ -37,7 +37,7 @@ interface ExportStickerbookOptions<T extends ExportFormat> {
 }
 
 // prettier-ignore
-type ExportReturn<K extends ExportFormat> =
+export type ExportReturn<K extends ExportFormat> =
   K extends "canvas" ? HTMLCanvasElement :
   K extends "blob" ? Blob :
   K extends "image" ? string :
