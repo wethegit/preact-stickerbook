@@ -4,8 +4,8 @@ import {
   useStickerbook,
 } from "@wethegit/preact-stickerbook"
 
-import stickerImage from "../../src/sticker.png"
-import patternImage from "../../src/sweet-potato-pattern.jpg"
+import stickerImage from "./assets/stickers/star.svg"
+import patternImage from "./assets/sweet-potato-pattern.jpg"
 
 export default function BasicDemo() {
   const book = useStickerbook({

@@ -10,6 +10,7 @@ import {
 
 import { StickerbookContext } from "./stickerbook-context"
 import { classnames } from "./helpers/classnames"
+import { cssUrl } from "./helpers/cssUrl"
 import type {
   BackgroundDetailsReducer,
   BackgroundDimensions,
@@ -161,7 +162,7 @@ export function Stickerbook({
                   role="img"
                   className={styles.Stickerbook__background}
                   style={{
-                    backgroundImage: `url(${bg.image})`,
+                    backgroundImage: cssUrl(bg.image),
                     ...backgroundStyles[i],
                   }}
                   aria-label={bg.alt || ""}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs><g id="s"><polygon points="245,28 110,222 196,222 158,372 298,164 210,164 262,28"/></g></defs>
+  <use href="#s" fill="#000" stroke="#000" stroke-width="30" stroke-linejoin="round" opacity=".16" transform="translate(0 7)"/>
+  <use href="#s" fill="#fff" stroke="#fff" stroke-width="26" stroke-linejoin="round"/>
+  <use href="#s" fill="#FFD23F"/>
+  <polygon points="236,58 145,200 216,200 196,300 260,186 190,186 238,58" fill="#FFE98F"/>
+</svg>

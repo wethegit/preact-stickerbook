@@ -34,3 +34,34 @@
   max-height: 240px;
   overflow: auto;
 }
+
+/* the full-width demo page */
+.demo-page {
+  margin: 0 auto;
+  max-width: 1152px;
+  padding: 32px 24px 64px;
+}
+
+.demo-page h1 {
+  font-size: 32px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.demo-page > p {
+  color: var(--vp-c-text-2);
+  line-height: 1.6;
+  margin: 12px 0;
+  max-width: 720px;
+}
+
+.demo-page > p a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+}
+
+/* the showcase brings its own layout and controls */
+.demo-page .preact-demo {
+  border: 0;
+  padding: 0;
+}

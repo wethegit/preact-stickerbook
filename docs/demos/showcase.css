@@ -1,0 +1,142 @@
+/* Styles for the showcase demo. Uses the docs theme's colours when it runs
+   in the docs, and falls back to plain values in the playground. */
+
+.showcase {
+  --showcase-border: var(--vp-c-divider, #ddd);
+  --showcase-text: var(--vp-c-text-1, #222);
+  --showcase-muted: var(--vp-c-text-2, #666);
+  --showcase-accent: var(--vp-c-brand-1, #3a6ff7);
+  --showcase-surface: var(--vp-c-bg-soft, #f6f6f7);
+
+  color: var(--showcase-text);
+  font-family: var(--vp-font-family-base, system-ui, sans-serif);
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 560px) minmax(240px, 1fr);
+  align-items: start;
+}
+
+@media (width <= 820px) {
+  .showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.showcase__board {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 12%);
+  padding: 0;
+}
+
+.showcase__hint {
+  color: var(--showcase-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.showcase__panel {
+  display: grid;
+  gap: 20px;
+}
+
+.showcase__panel h3 {
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0 0 8px;
+  padding: 0;
+  text-transform: uppercase;
+}
+
+.showcase__tray {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 8px;
+}
+
+.showcase .showcase__tray-item {
+  aspect-ratio: 1;
+  background: var(--showcase-surface);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 0;
+  padding: 8px;
+}
+
+.showcase .showcase__tray-item:hover {
+  border-color: var(--showcase-accent);
+}
+
+.showcase__tray-item img {
+  height: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.showcase__row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.showcase__row + .showcase__row {
+  margin-top: 8px;
+}
+
+.showcase button {
+  border: 1px solid var(--showcase-border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  margin: 0;
+  padding: 6px 12px;
+}
+
+.showcase button:hover:not(:disabled) {
+  border-color: var(--showcase-accent);
+}
+
+.showcase button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.showcase .showcase__primary {
+  background: var(--vp-button-brand-bg, var(--showcase-accent));
+  border-color: var(--vp-button-brand-border, var(--showcase-accent));
+  color: var(--vp-button-brand-text, #fff);
+}
+
+.showcase .showcase__primary:hover:not(:disabled) {
+  background: var(--vp-button-brand-hover-bg, var(--showcase-accent));
+}
+
+.showcase__option {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.showcase__note,
+.showcase__giphy {
+  color: var(--showcase-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.showcase__status {
+  background: var(--showcase-surface);
+  border-left: 3px solid var(--showcase-accent);
+  font-size: 14px;
+  margin: 0;
+  padding: 8px 12px;
+}

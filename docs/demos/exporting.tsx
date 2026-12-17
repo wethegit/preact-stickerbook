@@ -6,9 +6,9 @@ import {
   useStickerbook,
 } from "@wethegit/preact-stickerbook"
 
-import stickerImage from "../../src/sticker.png"
-import patternImage from "../../src/sweet-potato-pattern.jpg"
-import frameImage from "../../src/frame.png"
+import stickerImage from "./assets/stickers/star.svg"
+import patternImage from "./assets/sweet-potato-pattern.jpg"
+import frameImage from "./assets/frame.png"
 
 const SIZE = { width: 500, height: 500 }
 

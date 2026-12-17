@@ -13,6 +13,16 @@ export default defineConfig({
       exclude: ["**/*.test.{ts,tsx}"],
     }),
   ],
+  resolve: {
+    // the playground runs the docs' showcase, which imports the package by
+    // name; point that at the source
+    alias: [
+      {
+        find: /^@wethegit\/preact-stickerbook$/,
+        replacement: resolve(import.meta.dirname, "src/lib/index.tsx"),
+      },
+    ],
+  },
   build: {
     copyPublicDir: false,
     target: "esnext",

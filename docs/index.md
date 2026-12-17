@@ -7,6 +7,9 @@ hero:
   tagline: Drag, rotate, scale and layer stickers on an artboard, then export it as an image.
   actions:
     - theme: brand
+      text: Try the demo
+      link: /demo
+    - theme: alt
       text: Get started
       link: /guide/getting-started
     - theme: alt
