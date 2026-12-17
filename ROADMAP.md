@@ -14,7 +14,7 @@ Work towards **v6**.
 - [x] CI: current actions, format check, CodeQL v4
 - [x] Dependabot: grouped updates, allow major versions, GitHub Actions updates
 - [x] Vitest + Testing Library, with tests for the sticker helpers, `useStickerbook` and `Stickerbook`
-- [x] Evaluate Preact 11 and widen the peer range (develops on 11; CI also tests Preact 10.13.1, 10.16.0 and the latest 10)
+- [x] Evaluate Preact 11 and widen the peer range (develops on 11; CI also tests Preact 10.15.1 and the latest 10)
 
 ## Fixes
 
@@ -36,13 +36,13 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [x] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context (replaced the canvas with a ≤256 px alpha map read once at load)
 - [x] Click-through on transparent areas: z-indexes are compared as strings (`"10"` sorts before `"9"`, so the wrong sticker is picked with 10+ stickers), and the pointerdown goes to every sticker underneath, so each one is focused and reordered
 - [x] Packaging: `preact` peer-only (done), export missing public types (`UseStickerbookReturn`, `OverlayType`, and every other type used by the public API; CI now checks this)
+- [x] Rename the misspelled `Sticker__controll-*` classes to `Sticker__control-*` and drop the unused `.Sticker__canvas` rule. Not breaking: built class names are hashed by CSS modules, so the `data-sticker-*` attributes are the stable hooks
 
 ## Breaking changes to batch into v6
 
 - [x] `Vec2` → plain `{ x, y }` in the public API: positions come out as `{ x, y }` and go in as any wtc-math `Vec2Like`
 - [x] Consistent scale units: `defaultScale` now uses the same board-relative unit as `initialScale`/`onScale` (default `0.1`, `DEFAULT_STICKER_SCALE`); stickers also stop reporting placeholder values before their image loads
-- [ ] Rename `Sticker__controll-*` class names
-- [ ] Raise the `preact` peer floor to `^10.16.0`: the type declarations need it (`Dispatch` from `preact/hooks`), so 10.13–10.15 only work untyped
+- [x] Raise the `preact` peer floor to `^10.15.1`: the type declarations need it (`Dispatch` from `preact/hooks`), so 10.13.0–10.15.0 only work untyped
 - [ ] Decide on the license (`package.json` says ISC, `LICENSE` is GPL-3.0)
 
 ## Documentation and demo

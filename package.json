@@ -45,7 +45,7 @@
     "wtc-math": "^1.5.0"
   },
   "peerDependencies": {
-    "preact": "^10.13.1 || ^11.0.0"
+    "preact": "^10.15.1 || ^11.0.0"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^2.0.1",
