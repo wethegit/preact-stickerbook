@@ -10,9 +10,10 @@ Work towards **v6**.
 
 ## Tooling
 
-- [ ] CI: fix the publish workflow (Node 16, `actions/*@v1`, publishes on every push to `main`); publish on tag/release with npm provenance
-- [ ] CI: update CodeQL to v3
-- [ ] Dependabot: grouped updates, allow major versions
+- [x] Releases with Changesets and npm trusted publishing (replaces the publish-on-every-push workflow)
+- [x] CI: current actions, format check, CodeQL v4
+- [x] Dependabot: grouped updates, allow major versions, GitHub Actions updates
+- [ ] Consider requiring a changeset on PRs (changeset bot or a status check)
 - [ ] Vitest + Testing Library, with tests for the sticker helpers
 - [ ] Evaluate Preact 11 and widen the peer range
 
