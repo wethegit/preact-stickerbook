@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, screen, waitFor } from "@testing-library/preact"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/preact"
 
 import { Vec2 } from "wtc-math"
 
@@ -22,7 +28,12 @@ function mockImageLoad(
       crossOrigin = ""
       onload: ((e: { target: unknown }) => void) | null = null
       onerror: (() => void) | null = null
+      private url = ""
+      get src() {
+        return this.url
+      }
       set src(src: string) {
+        this.url = src
         ;[this.width, this.height] = sizeOf(src)
         setTimeout(
           () =>
@@ -36,12 +47,26 @@ function mockImageLoad(
   )
 }
 
-/** happy-dom has no 2D canvas; the sticker only draws to it for hit tests */
+/**
+ * happy-dom has no 2D canvas; the sticker only uses one to read its image's
+ * alpha. Images whose URL contains `clear` are fully transparent.
+ */
 function mockCanvas2D() {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    drawImage: vi.fn(),
-  } as never)
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+    let src = ""
+    return {
+      drawImage: (image: { src: string }) => (src = image.src),
+      getImageData: (_x: number, _y: number, w: number, h: number) => ({
+        data: new Uint8ClampedArray(w * h * 4).fill(
+          src.includes("clear") ? 0 : 255
+        ),
+      }),
+    } as never
+  })
 }
+
+// happy-dom doesn't implement this; tests that need it stub its result
+document.elementsFromPoint ??= () => []
 
 /** happy-dom does no layout, so give every element a width */
 function mockWidth(width: number) {
@@ -290,6 +315,85 @@ describe("Sticker", () => {
     expect(
       createElement.mock.calls.filter(([tag]) => tag === "canvas")
     ).toHaveLength(0)
+  })
+
+  describe("pressing a transparent area", () => {
+    /**
+     * Three stickers stacked bottom to top; `clear` ones are transparent.
+     * happy-dom has no layout, so `elementsFromPoint` is stubbed to report
+     * them topmost first, under some other element.
+     */
+    async function renderStack(clear: string[]) {
+      mockImageLoad()
+      mockWidth(400)
+      mockCanvas2D()
+      const onReorder = vi.fn()
+      const ids = ["bottom", "middle", "top"]
+
+      const { container } = render(
+        <Stickerbook>
+          {ids.map((id, order) => (
+            <Sticker
+              key={id}
+              id={id}
+              image={clear.includes(id) ? `clear-${id}.png` : `${id}.png`}
+              order={order}
+              onReorder={onReorder}
+              data-id={id}
+            />
+          ))}
+        </Stickerbook>
+      )
+      const sticker = (id: string) =>
+        container.querySelector<HTMLElement>(`[data-id="${id}"]`)!
+      const image = (id: string) =>
+        sticker(id).querySelector<HTMLElement>("[data-sticker-img]")!
+      await waitFor(() => {
+        if (!ids.every((id) => sticker(id))) throw Error("not loaded yet")
+      })
+
+      vi.spyOn(document, "elementsFromPoint").mockReturnValue([
+        image("top"),
+        sticker("top"),
+        image("middle"),
+        image("bottom"),
+        container,
+      ])
+
+      return { onReorder, sticker, image }
+    }
+
+    it("passes the press to the next sticker down, and only that one", async () => {
+      const { onReorder, sticker, image } = await renderStack(["top"])
+
+      fireEvent.pointerDown(image("top"))
+
+      expect(onReorder).toHaveBeenCalledOnce()
+      expect(onReorder).toHaveBeenCalledWith("up", true, "middle")
+      expect(document.activeElement).toBe(sticker("middle"))
+    })
+
+    it("keeps passing it down through stickers that are transparent there too", async () => {
+      const { onReorder, sticker, image } = await renderStack(["top", "middle"])
+
+      fireEvent.pointerDown(image("top"))
+
+      expect(onReorder).toHaveBeenCalledOnce()
+      expect(onReorder).toHaveBeenCalledWith("up", true, "bottom")
+      expect(document.activeElement).toBe(sticker("bottom"))
+    })
+
+    it("does nothing when there's no sticker below", async () => {
+      const { onReorder, image } = await renderStack([
+        "top",
+        "middle",
+        "bottom",
+      ])
+
+      fireEvent.pointerDown(image("top"))
+
+      expect(onReorder).not.toHaveBeenCalled()
+    })
   })
 
   it("must be used inside a Stickerbook", () => {

@@ -405,69 +405,28 @@ export function Sticker({
       transformedMousePosition.y
     )
 
-    // I failed on one thing here.
-    // I couldn't find an elegant and non hacky way of doing this in a more react/preact manner. 😥
-    // If the alpha of the clicked pixel is less than 5%, we want to click *through* the sticker
+    // If the pressed pixel is almost transparent (alpha under 15 of 255),
+    // the press goes *through* this sticker
     if (alpha < 15) {
-      if (e.currentTarget instanceof HTMLElement) {
-        // Add the Sticker--checking class to the image. This just ensures that we don't check this sticker again and get stuck in an infinite loop
-        e.currentTarget.classList.add("Sticker--checking")
-      }
+      // Pass the press on to the next sticker down. `elementsFromPoint` lists
+      // elements in paint order, topmost first, so that's the first sticker
+      // image after this one. If it's transparent here too it passes the
+      // press on in turn, so only the first opaque sticker reacts.
+      const elements = document.elementsFromPoint(e.clientX, e.clientY)
+      const below = elements
+        .slice(elements.indexOf(e.currentTarget as Element) + 1)
+        .find((element) => element.classList.contains(styles.Sticker__img))
 
-      // Find all the elements in the document at the clicked point
-      const elements = Array.from(
-        document.elementsFromPoint(e.clientX, e.clientY)
+      below?.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          clientX: e.clientX,
+          clientY: e.clientY,
+          // pass the real pointer through so the sticker below can capture it
+          pointerId: e.pointerId,
+          isPrimary: e.isPrimary,
+          pointerType: e.pointerType,
+        })
       )
-
-      // Sort them based on their being a sticker image and on their computed z index
-      // This makes sure that when we click *through* the sticker we get the next one below instead of some random one in the stack.
-      elements.sort((a, b) => {
-        if (
-          a.classList.contains(styles.Sticker__img) &&
-          b.classList.contains(styles.Sticker__img)
-        ) {
-          if (!a.parentNode?.parentElement || !b.parentNode?.parentElement)
-            return 0
-
-          const as = window.getComputedStyle(a.parentNode.parentElement)
-          const bs = window.getComputedStyle(b.parentNode.parentElement)
-
-          if (as.zIndex < bs.zIndex) return -1
-          if (as.zIndex > bs.zIndex) return 1
-        }
-
-        return 0
-      })
-
-      // Loop through the elements. If it belongs to a sticker then create a pointer event and "click" that sticker
-      elements.forEach((element) => {
-        if (
-          element.classList.contains(styles.Sticker__img) &&
-          !element.classList.contains("Sticker--checking")
-        ) {
-          // create a specific "pointerdown" event
-          const details = {
-            clientX: e.clientX,
-            clientY: e.clientY,
-            // pass the real pointer through so the sticker below can capture it
-            pointerId: e.pointerId,
-            isPrimary: e.isPrimary,
-            pointerType: e.pointerType,
-          }
-
-          const pointerDownEvent = new PointerEvent("pointerdown", details)
-          // const pointerUpEvent = new PointerEvent("pointerup", details);
-
-          // Dispatch the event
-          element.dispatchEvent(pointerDownEvent)
-          // element.dispatchEvent(pointerUpEvent);
-        }
-      })
-
-      // Remove the "Sticker--checking class"
-      if (e.currentTarget instanceof HTMLElement) {
-        e.currentTarget.classList.remove("Sticker--checking")
-      }
     } else {
       // If, instead, this sticker has been clicked then focus it, set it to moving and add the pointer move event
       element.focus()
