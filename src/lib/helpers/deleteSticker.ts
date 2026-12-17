@@ -1,6 +1,6 @@
 import type { StickerItem } from "../types"
 
-interface DeleteStickerOptions {
+export interface DeleteStickerOptions {
   stickers: StickerItem[]
   id: string
 }

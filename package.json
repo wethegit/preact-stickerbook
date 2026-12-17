@@ -28,6 +28,7 @@
     "prepare": "husky",
     "dev": "vite",
     "build": "vite build",
+    "check:types": "node scripts/check-public-types.js",
     "preview": "vite preview",
     "lint:scripts": "eslint .",
     "lint:styles": "stylelint \"src/**/*.{css,scss}\"",

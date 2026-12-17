@@ -8,14 +8,29 @@ export {
   exportStickerbook,
   patchSticker,
   reorderSticker,
+  ORDER_DIRECTIONS,
+  OVERLAY_TYPES,
+  EXPORT_FORMATS,
 } from "./helpers"
+
+export type { AddStickerOptions } from "./helpers/addSticker"
+export type { DeleteStickerOptions } from "./helpers/deleteSticker"
+export type {
+  ExportStickerbookOptions,
+  ExportReturn,
+} from "./helpers/exportStickerbook"
+export type { PatchStickerOptions } from "./helpers/patchSticker"
+export type { ReorderStickerOptions } from "./helpers/reorderSticker"
 
 export type {
   StickerItem,
+  Overlay,
+  OverlayType,
   BackgroundItem,
   ForegroundItem,
   Frame,
   StickerbookProps,
+  StickerbookDimensions,
   StickerbookContextProps,
   ExportFormat,
   OrderDirection,
@@ -28,4 +43,5 @@ export type {
   OnAddStickerHandler,
   StickerProps,
   UseStickerbookProps,
+  UseStickerbookReturn,
 } from "./types"
