@@ -13,8 +13,33 @@
 | Format     | Result                                                                                                            |
 | ---------- | ----------------------------------------------------------------------------------------------------------------- |
 | `"image"`  | An object URL (`blob:...`) for an `<img>` or a download link. Call `URL.revokeObjectURL` when you're done with it |
-| `"blob"`   | A PNG `Blob`, for uploading or the Web Share API                                                                  |
+| `"blob"`   | A `Blob`, for uploading or the Web Share API                                                                      |
 | `"canvas"` | The canvas itself. Pass `canvas` to draw into one you already have                                                |
+
+## Image type
+
+`image` and `blob` exports are PNG unless you pass `mimeType`:
+
+```ts
+const photo = await exportStickerbook({
+  ...book,
+  outputWidth: 2000,
+  outputHeight: 2000,
+  format: "blob",
+  mimeType: "image/jpeg",
+  quality: 0.85,
+})
+```
+
+| Option            | What it does                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `mimeType`        | `"image/png"` (default), `"image/jpeg"` or `"image/webp"`. The list is exported as `EXPORT_MIME_TYPES`                              |
+| `quality`         | `0` to `1`, for JPEG and WebP. PNG ignores it. Leave it out to use the browser's default                                            |
+| `backgroundColor` | A CSS colour painted behind everything. JPEG has no transparency, so JPEG exports default to `"#fff"`; other types stay transparent |
+
+JPEG is usually much smaller than PNG for photo-like boards. Keep PNG when the board has transparent areas you need to keep.
+
+Not every browser can encode every type: Safari can't encode WebP, for example. Browsers quietly fall back to PNG when they can't, so `exportStickerbook` checks what it got and rejects rather than giving you a PNG labelled as something else. If you offer WebP, catch that and retry with JPEG or PNG.
 
 ## Size
 
@@ -47,4 +72,4 @@ Every image is loaded with `crossOrigin="anonymous"`, so images on another domai
 
 ## Errors
 
-The promise rejects if `outputWidth` or `outputHeight` isn't a positive number, if an image fails to load (the error names the URL), or if the browser can't create the image.
+The promise rejects if `outputWidth`, `outputHeight` or `boardWidth` isn't a positive number, if `mimeType` or `quality` is invalid, if an image fails to load (the error names the URL), or if the browser can't create the image or can't encode the `mimeType` you asked for.
