@@ -73,16 +73,12 @@ jobs:
       - name: Build
         run: npm run build
 
-      # the oldest version the peer range allows
-      - name: Test with Preact 10.13.1
+      # the oldest version the peer range allows: the published types need
+      # `Dispatch` from `preact/hooks`, which 10.15.1 added
+      - name: Test and check types with Preact 10.15.1
         run: |
-          npm install --no-save preact@10.13.1
+          npm install --no-save preact@10.15.1
           npm test
-
-      # the oldest version whose `preact/hooks` types the declarations need
-      - name: Check the published types with Preact 10.16.0
-        run: |
-          npm install --no-save preact@10.16.0
           npm run check:consumer
 
       - name: Test and check types with the latest Preact 10
