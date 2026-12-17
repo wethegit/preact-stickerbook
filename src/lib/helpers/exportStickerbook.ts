@@ -45,8 +45,6 @@ export type ExportReturn<K extends ExportFormat> =
 
 /**
  * Returns a representation of the stickerbook in the chosen `format`.
- * @param {ExportStickerbookOptions[]}
- * @returns {Promise<ExportReturn<T>>}
  */
 export async function exportStickerbook<T extends ExportFormat>({
   canvas,

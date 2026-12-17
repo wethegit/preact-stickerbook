@@ -23,8 +23,6 @@ const PATCHABLE_PROPS = ["position", "scale", "rotation"]
  *
  * If no sticker has the given `id` (e.g. it was deleted before a delayed
  * update arrived), the original array is returned unchanged.
- * @param {PatchStickerOptions}
- * @returns {StickerItem[]}
  */
 export function patchSticker({
   stickers,
