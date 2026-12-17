@@ -1,6 +1,7 @@
 import type {
   BackgroundItem,
   ExportFormat,
+  ExportMimeType,
   ForegroundItem,
   Frame,
   StickerItem,
@@ -9,7 +10,7 @@ import type {
 import { coverCanvas } from "./coverCanvas"
 import { loadUrlAsImage } from "./loadUrlAsImage"
 import { renderSticker } from "./renderSticker"
-import { EXPORT_FORMATS } from "./consts"
+import { EXPORT_FORMATS, EXPORT_MIME_TYPES } from "./consts"
 
 export interface ExportStickerbookOptions<T extends ExportFormat> {
   /**
@@ -43,6 +44,25 @@ export interface ExportStickerbookOptions<T extends ExportFormat> {
    * **`blob`** will return a `Blob` using `HTMLCanvasElement.toBlob()`
    */
   format: T
+  /**
+   * The image type for `image` and `blob` exports. If the browser can't
+   * encode it (Safari can't encode WebP, for example), the export rejects
+   * rather than silently returning a PNG.
+   * @default "image/png"
+   */
+  mimeType?: ExportMimeType
+  /**
+   * Quality from `0` to `1` for `image/jpeg` and `image/webp`. Ignored for
+   * PNG. Without it, the browser uses its own default (about `0.92` in most).
+   */
+  quality?: number
+  /**
+   * A CSS colour to fill the canvas with before drawing, behind the
+   * backgrounds. JPEG has no transparency, so JPEG exports default to white;
+   * other exports stay transparent wherever nothing is drawn.
+   * @default "#fff" for `image/jpeg`, otherwise none
+   */
+  backgroundColor?: string
 }
 
 // prettier-ignore
@@ -65,6 +85,9 @@ export async function exportStickerbook<T extends ExportFormat>({
   outputHeight,
   boardWidth = outputWidth,
   format,
+  mimeType = "image/png",
+  quality,
+  backgroundColor = mimeType === "image/jpeg" ? "#fff" : undefined,
 }: ExportStickerbookOptions<T>): Promise<ExportReturn<T>> {
   if (!(outputWidth > 0) || !(outputHeight > 0))
     throw Error("'outputWidth' and 'outputHeight' need to be bigger than 0")
@@ -76,12 +99,25 @@ export async function exportStickerbook<T extends ExportFormat>({
       `Invalid 'format'. 'format' must be one of: ${EXPORT_FORMATS.join(",")}`
     )
 
+  if (!EXPORT_MIME_TYPES.includes(mimeType))
+    throw Error(
+      `Invalid 'mimeType'. 'mimeType' must be one of: ${EXPORT_MIME_TYPES.join(",")}`
+    )
+
+  if (quality !== undefined && !(quality >= 0 && quality <= 1))
+    throw Error("'quality' needs to be between 0 and 1")
+
   // output canvas
   const outputCanvas = canvas || document.createElement("canvas")
   const outputCtx = outputCanvas.getContext("2d")!
 
   outputCanvas.width = outputWidth
   outputCanvas.height = outputHeight
+
+  if (backgroundColor) {
+    outputCtx.fillStyle = backgroundColor
+    outputCtx.fillRect(0, 0, outputWidth, outputHeight)
+  }
 
   // draw backgrounds
   if (backgrounds && backgrounds.length) {
@@ -157,10 +193,21 @@ export async function exportStickerbook<T extends ExportFormat>({
   // toBlob reports failure (e.g. a canvas too large to encode) by passing
   // null, and throws synchronously for a tainted canvas
   const blob = await new Promise<Blob>((resolve, reject) => {
-    outputCanvas.toBlob((blob) => {
-      if (blob) resolve(blob)
-      else reject(Error("Failed to create a blob from the canvas"))
-    })
+    outputCanvas.toBlob(
+      (blob) => {
+        if (!blob) reject(Error("Failed to create a blob from the canvas"))
+        // browsers fall back to PNG for types they can't encode
+        else if (blob.type !== mimeType)
+          reject(
+            Error(
+              `This browser can't export ${mimeType} (it produced ${blob.type || "an unknown type"})`
+            )
+          )
+        else resolve(blob)
+      },
+      mimeType,
+      quality
+    )
   })
 
   if (format === "blob") return blob as ExportReturn<T>

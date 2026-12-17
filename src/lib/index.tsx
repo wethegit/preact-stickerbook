@@ -11,6 +11,7 @@ export {
   ORDER_DIRECTIONS,
   OVERLAY_TYPES,
   EXPORT_FORMATS,
+  EXPORT_MIME_TYPES,
 } from "./helpers"
 export { DEFAULT_STICKER_SCALE } from "./helpers/scale"
 
@@ -35,6 +36,7 @@ export type {
   StickerbookDimensions,
   StickerbookContextProps,
   ExportFormat,
+  ExportMimeType,
   OrderDirection,
   OnDeleteHandler,
   OnReorderHandler,
