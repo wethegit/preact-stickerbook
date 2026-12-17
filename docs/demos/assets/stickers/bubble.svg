@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs><g id="s"><rect x="45" y="70" width="310" height="210" rx="70"/><polygon points="110,250 95,345 190,270"/></g></defs>
+  <use href="#s" fill="#000" stroke="#000" stroke-width="30" stroke-linejoin="round" opacity=".16" transform="translate(0 7)"/>
+  <use href="#s" fill="#fff" stroke="#fff" stroke-width="26" stroke-linejoin="round"/>
+  <use href="#s" fill="#7BE0AD"/>
+  <circle cx="130" cy="175" r="22" fill="#fff"/><circle cx="200" cy="175" r="22" fill="#fff"/><circle cx="270" cy="175" r="22" fill="#fff"/>
+</svg>

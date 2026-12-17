@@ -21,6 +21,7 @@ export default defineConfig({
 
   themeConfig: {
     nav: [
+      { text: "Demo", link: "/demo" },
       { text: "Guide", link: "/guide/getting-started" },
       { text: "API", link: "/api/" },
       {

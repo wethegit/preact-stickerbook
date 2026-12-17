@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs><g id="s"><circle cx="200" cy="200" r="100"/><polygon points="350.0,200.0 292.2,177.0 292.2,223.0"/><polygon points="306.1,306.1 281.4,248.9 248.9,281.4"/><polygon points="200.0,350.0 223.0,292.2 177.0,292.2"/><polygon points="93.9,306.1 151.1,281.4 118.6,248.9"/><polygon points="50.0,200.0 107.8,223.0 107.8,177.0"/><polygon points="93.9,93.9 118.6,151.1 151.1,118.6"/><polygon points="200.0,50.0 177.0,107.8 223.0,107.8"/><polygon points="306.1,93.9 248.9,118.6 281.4,151.1"/></g></defs>
+  <use href="#s" fill="#000" stroke="#000" stroke-width="30" stroke-linejoin="round" opacity=".16" transform="translate(0 7)"/>
+  <use href="#s" fill="#fff" stroke="#fff" stroke-width="26" stroke-linejoin="round"/>
+  <use href="#s" fill="#FF9F1C"/>
+  <circle cx="200" cy="200" r="78" fill="#FFD166"/>
+</svg>

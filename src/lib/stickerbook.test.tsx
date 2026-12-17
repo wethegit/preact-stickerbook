@@ -144,6 +144,20 @@ describe("Stickerbook", () => {
     }
   })
 
+  // an unquoted `url()` can't hold quotes, spaces or parentheses, so the
+  // browser dropped the declaration (see cssUrl.test.ts for those cases;
+  // happy-dom only parses some of them)
+  it("sets a background image whose URL needs quoting", () => {
+    const image = 'https://example.com/a"b.png'
+    mockWidth(400)
+    render(<Stickerbook backgrounds={[{ image, type: "pattern" }]} />)
+
+    const background = document.querySelector<HTMLElement>(
+      "[data-stickerbook-background]"
+    )!
+    expect(background.style.backgroundImage).not.toBe("")
+  })
+
   it("sizes the board to its container, keeping the output ratio", () => {
     mockWidth(400)
 
