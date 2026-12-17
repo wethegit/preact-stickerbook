@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest"
-import { Vec2 } from "wtc-math"
 
 import type { StickerItem } from "../types"
 import { addSticker } from "./addSticker"
@@ -236,7 +235,7 @@ describe("patchSticker", () => {
   it.each([
     { prop: "scale", value: 0.5 },
     { prop: "rotation", value: 1.2 },
-    { prop: "position", value: new Vec2(0.25, 0.75) },
+    { prop: "position", value: { x: 0.25, y: 0.75 } },
   ] as const)("updates $prop on the matching sticker only", (patch) => {
     const result = patchSticker({
       stickers: makeStickers(2),

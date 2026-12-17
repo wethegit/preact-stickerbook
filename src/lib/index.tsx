@@ -12,6 +12,7 @@ export {
   OVERLAY_TYPES,
   EXPORT_FORMATS,
 } from "./helpers"
+export { DEFAULT_STICKER_SCALE } from "./helpers/scale"
 
 export type { AddStickerOptions } from "./helpers/addSticker"
 export type { DeleteStickerOptions } from "./helpers/deleteSticker"
@@ -20,6 +21,7 @@ export type {
   ExportReturn,
 } from "./helpers/exportStickerbook"
 export type { PatchStickerOptions } from "./helpers/patchSticker"
+export type { Vec2Like } from "wtc-math"
 export type { ReorderStickerOptions } from "./helpers/reorderSticker"
 
 export type {

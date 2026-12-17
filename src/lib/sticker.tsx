@@ -6,6 +6,11 @@ import { StickerbookContext } from "./stickerbook-context"
 import { classnames } from "./helpers/classnames"
 import { shortUrl } from "./helpers/loadUrlAsImage"
 import { alphaAt, createAlphaMap, type AlphaMap } from "./helpers/alphaMap"
+import {
+  DEFAULT_STICKER_SCALE,
+  toImageScale,
+  toStickerScale,
+} from "./helpers/scale"
 import type { StickerProps, Timeout } from "./types"
 
 import styles from "./sticker.module.scss"
@@ -36,7 +41,7 @@ export function Sticker({
   initialScale,
   initialRotation,
   initialPosition,
-  defaultScale = 0.3,
+  defaultScale = DEFAULT_STICKER_SCALE,
   disableRotation = false,
   // hooks
   onDelete,
@@ -442,23 +447,21 @@ export function Sticker({
     }
   }
 
-  // effects for the hooks provided by the component
+  // effects for the hooks provided by the component. Nothing is reported until
+  // the image has loaded: before that, position, rotation and scale are only
+  // placeholders and would overwrite the saved values.
   useEffect(() => {
-    if (onPosition) {
+    if (onPosition && imageDetails) {
       clearTimeout(onPositionTimer.current)
       onPositionTimer.current = setTimeout(() => {
-        // These are unit values, it's a pretty advanced concept
-        // Liam put this together and I adapted the class
-        // model into the preact/funcional model
-        // Basically, this is a value that can be reverted
-        // by multiplying it back to whatever size you need
-        if (position)
-          onPosition(
-            position.divideNew(
-              new Vec2(parentDimensions.width, parentDimensions.height)
-            ),
-            id
-          )
+        // unit values: fractions of the stickerbook's width and height
+        onPosition(
+          {
+            x: position.x / parentDimensions.width,
+            y: position.y / parentDimensions.height,
+          },
+          id
+        )
       }, 100)
     }
 
@@ -468,6 +471,7 @@ export function Sticker({
     }
   }, [
     onPosition,
+    imageDetails,
     position,
     parentDimensions.width,
     parentDimensions.height,
@@ -475,7 +479,7 @@ export function Sticker({
   ])
 
   useEffect(() => {
-    if (onRotate) {
+    if (onRotate && imageDetails) {
       clearTimeout(onRotateTimer.current)
       onRotateTimer.current = setTimeout(() => {
         onRotate(rotation, id)
@@ -485,25 +489,28 @@ export function Sticker({
     return () => {
       clearTimeout(onRotateTimer.current)
     }
-  }, [onRotate, rotation, id])
+  }, [onRotate, imageDetails, rotation, id])
 
   useEffect(() => {
-    if (onScale) {
+    if (onScale && imageDetails) {
       clearTimeout(onScaleTimer.current)
       onScaleTimer.current = setTimeout(() => {
-        // These are unit values, it's a pretty advanced concept
-        // Liam put this together and I adapted the class
-        // model into the preact/funcional model
-        // Basically, this is a value that can be reverted
-        // by multiplying it back to whatever size you need
-        onScale(radius / parentDimensions.width, id)
+        onScale(
+          toStickerScale(
+            scale,
+            parentDimensions.width,
+            imageDetails.x,
+            imageDetails.y
+          ),
+          id
+        )
       }, 500)
     }
 
     return () => {
       clearTimeout(onScaleTimer.current)
     }
-  }, [onScale, radius, parentDimensions.width, id])
+  }, [onScale, imageDetails, scale, parentDimensions.width, id])
 
   // start it all after image loads
   const init = async function (e: Event) {
@@ -520,27 +527,25 @@ export function Sticker({
     // corrects them if the stickerbook has changed size since
     layoutWidthRef.current = parentDimensions.width
 
-    if (initialPosition !== undefined) {
-      const position = !(initialPosition instanceof Vec2)
-        ? // @ts-expect-error: this is an edge case where the position could be just an object
-          new Vec2(initialPosition.x, initialPosition.y)
-        : initialPosition
-
+    if (initialPosition !== undefined)
       setPosition(
-        position.multiplyNew(
-          new Vec2(parentDimensions.width, parentDimensions.height)
-        )
+        new Vec2()
+          .resetToVector(initialPosition)
+          .multiply(new Vec2(parentDimensions.width, parentDimensions.height))
       )
-    } else
+    else
       setPosition(
         new Vec2(parentDimensions.width / 2, parentDimensions.height / 2)
       )
 
-    if (initialScale !== undefined)
-      setScale(
-        (initialScale * parentDimensions.width) / Math.min(width, height) / 0.5
+    setScale(
+      toImageScale(
+        Number.isFinite(initialScale) ? initialScale! : defaultScale,
+        parentDimensions.width,
+        width,
+        height
       )
-    else setScale(defaultScale || 0.3)
+    )
 
     if (initialRotation !== undefined) setRotation(initialRotation)
     else setRotation(0)

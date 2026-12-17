@@ -1,4 +1,4 @@
-import type { Vec2 } from "wtc-math"
+import type { Vec2Like } from "wtc-math"
 import type { StickerItem } from "../types"
 
 export type PatchStickerOptions = {
@@ -11,7 +11,7 @@ export type PatchStickerOptions = {
     }
   | {
       prop: "position"
-      value: Vec2
+      value: Vec2Like
     }
 )
 

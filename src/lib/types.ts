@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact"
-import type { Vec2 } from "wtc-math"
+import type { Vec2Like } from "wtc-math"
 
 import type {
   EXPORT_FORMATS,
@@ -21,8 +21,22 @@ export interface StickerItem {
    * The order of the element on the DOM, think `z-index`.
    */
   order: number
-  position?: Vec2
+  /**
+   * Where the sticker's centre sits, in unit values: `0` to `1` across the
+   * stickerbook's width and height, so `{ x: 0.5, y: 0.5 }` is the centre.
+   *
+   * Accepts any `Vec2Like` from wtc-math: a `Vec2`, an `{ x, y }` object or an
+   * `[x, y]` array. Positions reported by `onPosition` are plain `{ x, y }`
+   * objects, so they survive `JSON.stringify` and `structuredClone`.
+   */
+  position?: Vec2Like
   rotation?: number
+  /**
+   * The sticker's size, measured against the stickerbook so it's the same on
+   * any screen and in exports of any size: half the sticker's shorter side as
+   * a fraction of the stickerbook's width. At `0.1` the shorter side spans 20%
+   * of the width.
+   */
   scale?: number
   /**
    * If `true`, the user can't rotate the sticker.
@@ -122,8 +136,21 @@ export type OnReorderHandler = (
   id: string
 ) => void
 
-export type OnPositionHandler = (position: Vec2, id: string) => void
+/**
+ * Receives the sticker's position in unit values (see
+ * {@link StickerItem.position}) as a plain `{ x, y }` object, which can be
+ * saved as JSON as-is. For wtc-math methods, use
+ * `new Vec2().resetToVector(position)`.
+ */
+export type OnPositionHandler = (
+  position: { x: number; y: number },
+  id: string
+) => void
 
+/**
+ * Receives the sticker's scale, in the unit described on
+ * {@link StickerItem.scale}.
+ */
 export type OnScaleHandler = (scale: number, id: string) => void
 
 export type OnRotateHandler = (rotation: number, id: string) => void
@@ -137,8 +164,8 @@ export type OnAddStickerHandler = (newSticker: {
 
 export interface StickerProps extends StickerItem {
   /**
-   * Initial **scale** value of the sticker when it's first mounted.
-   * This is similar to [css scale()](<https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/scale()>) but it doesn't take `x` and `y` just a single value.
+   * Initial **scale** of the sticker when it's first mounted, in the unit
+   * described on {@link StickerItem.scale}. Falls back to `defaultScale`.
    */
   initialScale?: number
   /**
@@ -148,11 +175,13 @@ export interface StickerProps extends StickerItem {
   initialRotation?: number
   /**
    * Initial **position** value of the sticker when it's first mounted.
-   * The value needs to be a `Vec2` instance from the [wtc-math](https://github.com/wethegit/wtc-math) library.
+   * Unit values, see {@link StickerItem.position}. Defaults to the centre of
+   * the stickerbook.
    */
-  initialPosition?: Vec2
+  initialPosition?: Vec2Like
   /**
-   * If no `initialScale` is provided `defaultScale` will be used.
+   * The scale used when no `initialScale` is given, in the same unit.
+   * @default DEFAULT_STICKER_SCALE (0.1)
    */
   defaultScale?: number
   /**
