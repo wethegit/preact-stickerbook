@@ -12,8 +12,6 @@ export interface ReorderStickerOptions {
  * whose order changes are copied; the rest are returned as-is.
  *
  * If no sticker has the given `id`, the original array is returned unchanged.
- * @param {ReorderStickerOptions[]}
- * @returns {StickerItem[]}
  */
 export function reorderSticker({
   id,

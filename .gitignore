@@ -25,3 +25,8 @@ dist-ssr
 *.sw?
 
 tsconfig.tsbuildinfo
+
+# docs: generated API reference and VitePress output
+docs/api
+docs/.vitepress/cache
+docs/.vitepress/dist

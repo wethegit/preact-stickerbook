@@ -5,7 +5,16 @@ import prettier from "eslint-config-prettier"
 import globals from "globals"
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "coverage"] },
+  {
+    ignores: [
+      "dist",
+      "node_modules",
+      "coverage",
+      "docs/api",
+      "docs/.vitepress/cache",
+      "docs/.vitepress/dist",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
@@ -26,7 +35,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["*.config.{js,ts}", "scripts/**/*.js"],
+    files: ["*.config.{js,ts}", "scripts/**/*.js", "docs/.vitepress/*.ts"],
     languageOptions: { globals: globals.node },
   },
   prettier

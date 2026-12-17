@@ -9,8 +9,6 @@ export interface AddStickerOptions {
 /**
  * Returns a copy of the provided `stickers` array with the new sticker on top,
  * given a unique **id** and the next **order**.
- * @param {AddStickerOptions}
- * @returns {StickerItem[]}
  */
 export function addSticker({
   stickers = [],

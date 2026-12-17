@@ -52,6 +52,9 @@ jobs:
       - name: Check the published types type-check in an app
         run: npm run check:consumer
 
+      - name: Build docs
+        run: npm run docs:build
+
   preact-10:
     # Development uses Preact 11; the peer range also allows Preact 10
     name: Preact 10 compatibility

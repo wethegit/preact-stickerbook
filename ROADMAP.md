@@ -47,8 +47,8 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 
 ## Documentation and demo
 
-- [ ] VitePress site in `docs/` with live Preact demos and a TypeDoc API reference, deployed to GitHub Pages
-- [ ] Document importing `style.css`, the coordinate/scale units, and the keyboard shortcuts
+- [x] VitePress site in `docs/` with live Preact demos and a TypeDoc API reference, deployed to GitHub Pages
+- [x] Document importing `style.css`, the coordinate/scale units, and the keyboard shortcuts
 - [ ] Rebuild the demo app (replacing the CodePen)
 
 ## Later
@@ -56,7 +56,7 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [ ] Accessibility pass: sticker names/roles, live-region announcements, decorative backgrounds, delete button, case-insensitive shortcuts
 - [ ] Undo/redo history in `useStickerbook`
 - [ ] Two-finger pinch to scale/rotate, wheel to scale
-- [ ] Serialise/deserialise to JSON
+- [x] Serialise/deserialise to JSON: stickers are plain data now, so `JSON.stringify` and `JSON.parse` are enough (see "Saving and loading" in the docs)
 - [ ] Duplicate, flip, lock, keep-in-bounds
 - [ ] Export options: `mimeType`, `quality`, `pixelRatio`
 - [ ] Configurable keymap and labels; stable class names / CSS custom properties for theming

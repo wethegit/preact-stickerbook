@@ -11,8 +11,6 @@ export interface DeleteStickerOptions {
  *
  * If no sticker has the given `id` (e.g. it was already deleted), the original
  * array is returned unchanged.
- * @param {DeleteStickerOptions}
- * @returns {StickerItem[]}
  */
 export function deleteSticker({
   stickers,

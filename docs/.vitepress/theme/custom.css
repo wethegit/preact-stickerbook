@@ -1,0 +1,36 @@
+.preact-demo {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  margin: 16px 0;
+  padding: 16px;
+}
+
+.preact-demo__error {
+  color: var(--vp-c-danger-1);
+}
+
+/* demo controls */
+.preact-demo button {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  font-size: 14px;
+  margin: 0 8px 12px 0;
+  padding: 4px 12px;
+}
+
+.preact-demo button:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.preact-demo pre {
+  background: var(--vp-code-block-bg);
+  border-radius: 6px;
+  color: var(--vp-c-text-1);
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  padding: 12px;
+  line-height: 1.5;
+  margin-top: 12px;
+  max-height: 240px;
+  overflow: auto;
+}
