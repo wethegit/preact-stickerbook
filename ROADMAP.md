@@ -1,0 +1,58 @@
+# Roadmap
+
+Work towards **v6**.
+
+## Done
+
+- [x] Toolchain: Vite 8, ESLint 10 flat config, TypeScript 6, Node 24
+- [x] Fix stickers sometimes never rendering on first load (resize race)
+- [x] Fix drags dropping on fast pointer moves (pointer capture)
+
+## Tooling
+
+- [ ] CI: fix the publish workflow (Node 16, `actions/*@v1`, publishes on every push to `main`); publish on tag/release with npm provenance
+- [ ] CI: update CodeQL to v3
+- [ ] Dependabot: grouped updates, allow major versions
+- [ ] Vitest + Testing Library, with tests for the sticker helpers
+- [ ] Evaluate Preact 11 and widen the peer range
+
+## Fixes
+
+- [ ] Replace `wtc-simplegl` with direct WebGL2 in `renderSticker`. The use case is one shader pair, a quad and a texture per sticker, so it doesn't need a dependency. While there:
+  - delete each sticker texture after drawing (they currently leak on every export)
+  - drop the unused `u_time` uniform
+  - remove the `wtc-simplegl` module declaration in `src/types.d.ts`, which also clears the `TS7016` warning in the build
+- [ ] `exportStickerbook`: stickers that were never moved, scaled or rotated have no `position`/`scale`/`rotation`, so export throws; fall back to defaults
+- [ ] `exportStickerbook`: `toBlob` failure never rejects (the promise hangs); size validation uses `&&` instead of `||`
+- [ ] Backgrounds with no `type` tile in the preview but cover in the export; default to `scene` in both
+- [ ] Deleting a sticker within 100ms of moving it crashes (position callback has no cleanup); helpers should no-op on unknown ids instead of throwing inside state updaters
+- [ ] `deleteSticker` / `reorderSticker` / `patchSticker` mutate the sticker objects they're given
+- [ ] `position`, `rotation`, `scale` leak onto the sticker's DOM node as attributes
+- [ ] Sticker images that fail to load (e.g. no CORS) stay stuck in the loading state with no error
+- [ ] `addSticker` ids can collide (`Date.now()`); use `crypto.randomUUID()`
+- [ ] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context
+- [ ] Packaging: `preact` peer-only (done), export missing public types (`UseStickerbookReturn`, `OverlayType`)
+- [ ] Remove the hard-coded GIPHY API key from the demo; read it from `VITE_GIPHY_API_KEY`
+
+## Breaking changes to batch into v6
+
+- [ ] `Vec2` → plain `{ x, y }` in the public API
+- [ ] Consistent scale units (`initialScale` is a normalised radius, `defaultScale` is a raw CSS scale)
+- [ ] Rename `Sticker__controll-*` class names
+- [ ] Decide on the license (`package.json` says ISC, `LICENSE` is GPL-3.0)
+
+## Documentation and demo
+
+- [ ] VitePress site in `docs/` with live Preact demos and a TypeDoc API reference, deployed to GitHub Pages
+- [ ] Document importing `style.css`, the coordinate/scale units, and the keyboard shortcuts
+- [ ] Rebuild the demo app (replacing the CodePen)
+
+## Later
+
+- [ ] Accessibility pass: sticker names/roles, live-region announcements, decorative backgrounds, delete button, case-insensitive shortcuts
+- [ ] Undo/redo history in `useStickerbook`
+- [ ] Two-finger pinch to scale/rotate, wheel to scale
+- [ ] Serialise/deserialise to JSON
+- [ ] Duplicate, flip, lock, keep-in-bounds
+- [ ] Export options: `mimeType`, `quality`, `pixelRatio`
+- [ ] Configurable keymap and labels; stable class names / CSS custom properties for theming
