@@ -12,6 +12,7 @@ import { Vec2 } from "wtc-math"
 import { Stickerbook } from "./stickerbook"
 import { Sticker } from "./sticker"
 import { DEFAULT_STICKER_SCALE } from "./helpers/scale"
+import type { StickerProps } from "./types"
 
 /**
  * happy-dom doesn't load images, so this stands in for `Image`: a URL
@@ -538,6 +539,145 @@ describe("Sticker", () => {
       fireEvent.pointerDown(image("top"))
 
       expect(onReorder).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("controls", () => {
+    async function renderSticker(props: Partial<StickerProps> = {}) {
+      mockImageLoad()
+      mockWidth(400)
+      mockCanvas2D()
+      const onReorder = vi.fn()
+      const { container } = render(
+        <Stickerbook>
+          <Sticker
+            id="a"
+            image="a.png"
+            order={0}
+            onReorder={onReorder}
+            data-testid="a"
+            {...props}
+          />
+        </Stickerbook>
+      )
+      const sticker = () =>
+        container.querySelector<HTMLElement>('[data-testid="a"]')!
+      await waitFor(() => {
+        if (!sticker()) throw Error("not loaded yet")
+      })
+      const image = () =>
+        sticker().querySelector<HTMLElement>("[data-sticker-img]")!
+      const pin = () =>
+        sticker().querySelector<HTMLElement>("[data-sticker-control-pin]")
+      // what the user can see change
+      const looks = () => ({
+        left: sticker().style.left,
+        top: sticker().style.top,
+        transform: image().style.transform,
+      })
+      return { onReorder, sticker, image, pin, looks }
+    }
+
+    const press = (element: HTMLElement, key: string) =>
+      fireEvent.keyDown(element, { key, cancelable: true })
+
+    // pointer moves, then release, as a drag on the element would do
+    function drag(element: HTMLElement, sticker: HTMLElement) {
+      fireEvent.pointerDown(element, { clientX: 10, clientY: 10 })
+      fireEvent.pointerMove(sticker, { clientX: 60, clientY: 40 })
+      fireEvent.pointerUp(sticker)
+    }
+
+    it("allows everything by default", async () => {
+      const { sticker, image, pin, looks } = await renderSticker()
+      const before = looks()
+
+      drag(image(), sticker())
+      expect(looks().left).not.toBe(before.left)
+
+      for (const key of ["+", "."]) {
+        const was = looks().transform
+        press(sticker(), key)
+        expect(looks().transform).not.toBe(was)
+      }
+      expect(pin()).not.toBeNull()
+    })
+
+    it("position: false stops dragging and the movement keys", async () => {
+      const { sticker, image, looks, onReorder } = await renderSticker({
+        controls: { position: false },
+      })
+      const before = looks()
+
+      drag(image(), sticker())
+      // still selected and brought forward, just not moved
+      expect(document.activeElement).toBe(sticker())
+      expect(onReorder).toHaveBeenCalledWith("up", true, "a")
+
+      for (const key of ["ArrowRight", "ArrowDown", "w", "a", "s", "d", "c"])
+        press(sticker(), key)
+      expect(looks()).toEqual(before)
+    })
+
+    it("position: false leaves the arrow keys to scroll the page", async () => {
+      const { sticker } = await renderSticker({
+        controls: { position: false },
+      })
+      expect(press(sticker(), "ArrowDown")).toBe(true) // not prevented
+    })
+
+    it("rotate: false stops rotating, by keys and by the handle", async () => {
+      const { sticker, pin, looks } = await renderSticker({
+        controls: { rotate: false },
+      })
+
+      press(sticker(), ".")
+      press(sticker(), ",")
+      expect(looks().transform).toMatch(/rotate\(0rad\)/)
+
+      // the handle still scales
+      const before = looks().transform
+      drag(pin()!, sticker())
+      expect(looks().transform).not.toBe(before)
+      expect(looks().transform).toMatch(/rotate\(0rad\)/)
+    })
+
+    it("scale: false stops scaling, by keys and by the handle", async () => {
+      const { sticker, pin, looks } = await renderSticker({
+        controls: { scale: false },
+      })
+      const scaleOf = () => looks().transform.match(/scale\(([^)]+)\)/)![1]
+      const before = scaleOf()
+
+      press(sticker(), "+")
+      press(sticker(), "-")
+      expect(scaleOf()).toBe(before)
+
+      // the handle still rotates
+      drag(pin()!, sticker())
+      expect(scaleOf()).toBe(before)
+      expect(looks().transform).not.toMatch(/rotate\(0rad\)/)
+    })
+
+    it("hides the handle when it can neither rotate nor scale", async () => {
+      const { pin } = await renderSticker({
+        controls: { rotate: false, scale: false },
+      })
+      expect(pin()).toBeNull()
+    })
+
+    it("keeps reordering on a fully locked sticker", async () => {
+      const { sticker, onReorder } = await renderSticker({
+        controls: { position: false, rotate: false, scale: false },
+      })
+      press(sticker(), "[")
+      expect(onReorder).toHaveBeenCalledWith("up", false, "a")
+    })
+
+    it("still honours the deprecated disableRotation", async () => {
+      const { sticker, looks } = await renderSticker({ disableRotation: true })
+      press(sticker(), ".")
+      expect(looks().transform).toMatch(/rotate\(0rad\)/)
     })
   })
 

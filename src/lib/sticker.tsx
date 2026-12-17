@@ -42,6 +42,7 @@ export function Sticker({
   initialRotation,
   initialPosition,
   defaultScale = DEFAULT_STICKER_SCALE,
+  controls,
   disableRotation = false,
   // hooks
   onDelete,
@@ -201,6 +202,12 @@ export function Sticker({
     }
   }, [radius, controlsScale, rotationOffset])
 
+  // what the user is allowed to change; `disableRotation` is the old name
+  // for `controls.rotate: false`
+  const canMove = controls?.position !== false
+  const canRotate = controls?.rotate !== false && !disableRotation
+  const canScale = controls?.scale !== false
+
   // event listeners
 
   const onStickerKeyDown = function (e: KeyboardEvent) {
@@ -209,6 +216,32 @@ export function Sticker({
       const multiplier = shiftKey ? 10 : 1
 
       if ((key === "Delete" || key === "Backspace") && onDelete) onDelete(id)
+
+      if (onReorder) {
+        // bring forwards
+        if (key === "[" || key === "{") onReorder("up", multiplier > 1, id)
+        // bring backwards
+        else if (key === "]" || key === "}")
+          onReorder("down", multiplier > 1, id)
+      }
+
+      // scale down
+      if (canScale && (key === "-" || key === "_"))
+        setScale((cur) => Math.max(0.05, cur - 0.01 * multiplier))
+      // scale up
+      else if (canScale && (key === "+" || key === "="))
+        setScale((cur) => cur + 0.01 * multiplier)
+
+      // rotate left
+      if (canRotate && (key === "<" || key === ","))
+        setRotation((cur) => cur - 0.01 * multiplier)
+      // rotate right
+      else if (canRotate && (key === ">" || key === "."))
+        setRotation((cur) => cur + 0.01 * multiplier)
+
+      // everything below moves the sticker; when it can't move, the arrow
+      // keys are left alone so they still scroll the page
+      if (!canMove) return
 
       // move left
       if (key === "ArrowLeft") {
@@ -236,24 +269,6 @@ export function Sticker({
         setPosition((cur) => new Vec2(cur.x, cur.y + 1 * multiplier))
       }
 
-      // scale down
-      if (key === "-" || key === "_")
-        setScale((cur) => Math.max(0.05, cur - 0.01 * multiplier))
-      // scale up
-      else if (key === "+" || key === "=")
-        setScale((cur) => cur + 0.01 * multiplier)
-
-      // rotate left
-      if (key === "<" || key === ",") {
-        if (disableRotation) return
-        setRotation((cur) => cur - 0.01 * multiplier)
-      }
-      // rotate right
-      else if (key === ">" || key === ".") {
-        if (disableRotation) return
-        setRotation((cur) => cur + 0.01 * multiplier)
-      }
-
       // Align top
       if (key === "w") setPosition((cur) => new Vec2(cur.x, cur.y - bounds.top))
       // align bottom
@@ -279,14 +294,6 @@ export function Sticker({
       // center align horizontally
       else if (key === "c")
         setPosition((cur) => new Vec2(parentDimensions.width * 0.5, cur.y))
-
-      if (onReorder) {
-        // bring forwards
-        if (key === "[" || key === "{") onReorder("up", multiplier > 1, id)
-        // bring backwards
-        else if (key === "]" || key === "}")
-          onReorder("down", multiplier > 1, id)
-      }
     }
   }
 
@@ -311,12 +318,13 @@ export function Sticker({
       const initalradius = Math.min(imageDetails.x, imageDetails.y)
 
       // Update the rotation / scale of the sticker
-      if (!disableRotation)
+      if (canRotate)
         setRotationOffset(mousePosition.angle - ROTATION_BUTTON_OFFSET)
-      setScale(
-        (mousePosition.length + (radius - radius * controlsScale)) /
-          (initalradius * 0.5)
-      )
+      if (canScale)
+        setScale(
+          (mousePosition.length + (radius - radius * controlsScale)) /
+            (initalradius * 0.5)
+        )
       // To describe the above algorithm for future me (or you)
       // The scale of the element is:
       //  - the length of themouse position relavant to the sticker
@@ -437,6 +445,8 @@ export function Sticker({
       // If, instead, this sticker has been clicked then focus it, set it to moving and add the pointer move event
       element.focus()
       if (onReorder) onReorder("up", true, id)
+      // a sticker that can't move is still selected, just not dragged
+      if (!canMove) return
       capturePointer(e)
       dragStartRef.current = {
         pointer: new Vec2(e.clientX, e.clientY),
@@ -643,12 +653,14 @@ export function Sticker({
         style={controlsStyle}
         data-sticker-controls
       >
-        <div
-          className={styles["Sticker__control-pin"]}
-          style={controlsPinStyle}
-          onPointerDown={onPinPointerDown}
-          data-sticker-control-pin
-        />
+        {(canRotate || canScale) && (
+          <div
+            className={styles["Sticker__control-pin"]}
+            style={controlsPinStyle}
+            onPointerDown={onPinPointerDown}
+            data-sticker-control-pin
+          />
+        )}
         {onDelete && (
           <button
             tabIndex={-1}
