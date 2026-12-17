@@ -7,22 +7,40 @@ import { Stickerbook } from "./stickerbook"
 import { Sticker } from "./sticker"
 
 /**
- * happy-dom doesn't load images: report every `new Image()` as loaded, at
- * `width` × `height`, on the next tick
+ * happy-dom doesn't load images, so this stands in for `Image`: a URL
+ * containing `broken` fails, one containing `slow` loads after 20ms, and
+ * anything else loads on the next tick, at the size `sizeOf` gives
  */
-function mockImageLoad(width: number, height: number) {
+function mockImageLoad(
+  sizeOf: (src: string) => [number, number] = () => [100, 100]
+) {
   vi.stubGlobal(
     "Image",
     class {
-      width = width
-      height = height
+      width = 0
+      height = 0
       crossOrigin = ""
       onload: ((e: { target: unknown }) => void) | null = null
-      set src(_: string) {
-        setTimeout(() => this.onload?.({ target: this }))
+      onerror: (() => void) | null = null
+      set src(src: string) {
+        ;[this.width, this.height] = sizeOf(src)
+        setTimeout(
+          () =>
+            src.includes("broken")
+              ? this.onerror?.()
+              : this.onload?.({ target: this }),
+          src.includes("slow") ? 20 : 0
+        )
       }
     }
   )
+}
+
+/** happy-dom has no 2D canvas; the sticker only draws to it for hit tests */
+function mockCanvas2D() {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage: vi.fn(),
+  } as never)
 }
 
 /** happy-dom does no layout, so give every element a width */
@@ -71,7 +89,7 @@ describe("Stickerbook", () => {
   })
 
   it("tiles only `pattern` backgrounds; untyped ones cover like `scene`", async () => {
-    mockImageLoad(100, 50)
+    mockImageLoad(() => [100, 50])
     mockWidth(400)
 
     const { container } = render(
@@ -162,12 +180,9 @@ describe("Sticker", () => {
   })
 
   it("doesn't put its saved position, rotation or scale on the DOM", async () => {
-    mockImageLoad(100, 100)
+    mockImageLoad()
     mockWidth(400)
-    // happy-dom has no 2D canvas; the sticker only draws to it for hit tests
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      drawImage: vi.fn(),
-    } as never)
+    mockCanvas2D()
 
     render(
       <Stickerbook>
@@ -188,6 +203,69 @@ describe("Sticker", () => {
       expect(sticker.hasAttribute(name)).toBe(false)
     // other attributes still pass through
     expect(sticker.getAttribute("data-testid")).toBe("sticker")
+  })
+
+  it("reports an image that fails to load and renders nothing", async () => {
+    mockImageLoad()
+    mockWidth(400)
+    const onError = vi.fn()
+
+    const { container } = render(
+      <Stickerbook>
+        <Sticker id="a" image="broken.png" order={0} onError={onError} />
+      </Stickerbook>
+    )
+
+    await waitFor(() => expect(onError).toHaveBeenCalledOnce())
+    const [error, id] = onError.mock.lastCall!
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toMatch(/broken\.png/)
+    expect(id).toBe("a")
+    expect(container.querySelector("[data-sticker-container]")).toBeNull()
+  })
+
+  it("logs a failed image when there's no onError", async () => {
+    mockImageLoad()
+    mockWidth(400)
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    render(
+      <Stickerbook>
+        <Sticker id="a" image="broken.png" order={0} />
+      </Stickerbook>
+    )
+
+    await waitFor(() => expect(log).toHaveBeenCalledOnce())
+    expect(String(log.mock.lastCall![0])).toMatch(/"a".*broken\.png/)
+  })
+
+  it("ignores the previous image if it loads after the image changes", async () => {
+    mockImageLoad((src) => (src.includes("slow") ? [100, 100] : [300, 150]))
+    mockWidth(400)
+    mockCanvas2D()
+
+    const { container, rerender } = render(
+      <Stickerbook>
+        <Sticker id="a" image="slow-old.png" order={0} />
+      </Stickerbook>
+    )
+    rerender(
+      <Stickerbook>
+        <Sticker id="a" image="new.png" order={0} />
+      </Stickerbook>
+    )
+
+    const box = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>(
+        "[data-sticker-container]"
+      )
+      if (!el) throw Error("not loaded yet")
+      return el
+    })
+    expect(box.style.width).toBe("300px")
+    // give the old image time to finish
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect(box.style.width).toBe("300px")
   })
 
   it("must be used inside a Stickerbook", () => {
