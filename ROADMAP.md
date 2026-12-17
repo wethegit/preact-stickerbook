@@ -58,6 +58,9 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [ ] Undo/redo history in `useStickerbook`
 - [ ] Two-finger pinch to scale/rotate, wheel to scale
 - [x] Serialise/deserialise to JSON: stickers are plain data now, so `JSON.stringify` and `JSON.parse` are enough (see "Saving and loading" in the docs)
-- [ ] Duplicate, flip, lock, keep-in-bounds
+- [x] Lock: `controls` on stickers (#9)
+- [ ] Duplicate, flip, keep-in-bounds
+- [ ] Sticker opacity: `opacity` (0–1) on `StickerItem`, saved and patchable like `scale`, with an `onOpacity` callback and an `opacity` entry in `controls`. The export renderer needs to apply it too (multiply alpha in the WebGL shader), and click-through hit-testing should count a faded sticker as more transparent
+- [ ] Remove the deprecated `disableRotation` (v7)
 - [x] Export options: `mimeType`, `quality` and `backgroundColor` (#112). `pixelRatio` is covered by `outputWidth` with `boardWidth`
 - [ ] Configurable keymap and labels; stable class names / CSS custom properties for theming

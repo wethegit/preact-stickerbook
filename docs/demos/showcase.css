@@ -90,6 +90,15 @@
   margin-top: 8px;
 }
 
+.showcase__note + .showcase__row {
+  margin-top: 8px;
+}
+
+/* a pinned sticker can be selected but not dragged */
+.showcase [data-pinned] [data-sticker-img] {
+  cursor: default;
+}
+
 .showcase button {
   border: 1px solid var(--showcase-border);
   border-radius: 6px;

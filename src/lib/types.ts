@@ -40,10 +40,38 @@ export interface StickerItem {
    */
   scale?: number
   /**
+   * Which changes the user can make to the sticker. Each is allowed unless
+   * set to `false`; leave one out to allow it. Saved with the sticker, so a
+   * locked sticker stays locked when it's loaded again.
+   */
+  controls?: StickerControls
+  /**
    * If `true`, the user can't rotate the sticker.
+   * @deprecated Use `controls: { rotate: false }`. Removed in the next major.
    */
   disableRotation?: boolean
   alt?: string
+}
+
+/**
+ * What the user can change about a sticker, by pointer and keyboard. All
+ * default to `true`. With all three `false` the sticker is locked in place,
+ * but can still be focused, reordered and deleted.
+ */
+export interface StickerControls {
+  /**
+   * Dragging the sticker, the arrow keys and the align and centre keys
+   * (<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>C</kbd>, <kbd>V</kbd>).
+   */
+  position?: boolean
+  /**
+   * Rotating with the corner handle and the <kbd>,</kbd> / <kbd>.</kbd> keys.
+   */
+  rotate?: boolean
+  /**
+   * Scaling with the corner handle and the <kbd>+</kbd> / <kbd>-</kbd> keys.
+   */
+  scale?: boolean
 }
 
 export interface Overlay {

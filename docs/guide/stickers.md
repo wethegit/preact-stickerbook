@@ -48,7 +48,7 @@ A `Sticker` keeps its own position, scale and rotation while it's being moved, a
 | `onReorder`                                          | Called when the sticker should move up or down the stack. Without it, stickers aren't reordered            |
 | `onDelete`                                           | Called when the sticker's delete button or the Delete key is pressed. Without it, there's no delete button |
 | `onError`                                            | Called if the image fails to load. Without it, the error is logged to the console                          |
-| `disableRotation`                                    | Allow scaling but not rotating                                                                             |
+| `controls`                                           | Turn off moving, rotating or scaling. See [Locking stickers](#locking-stickers)                            |
 
 The initial values are read once, when the sticker mounts. To move a sticker from your own code, give it a new `key` so it remounts with its new initial values.
 
@@ -85,3 +85,33 @@ setStickers((stickers) =>
   addSticker({ stickers, sticker: { image: url, alt: "A new sticker" } })
 )
 ```
+
+## Locking stickers
+
+`controls` turns off the changes a user can make to a sticker. Each is allowed unless set to `false`:
+
+```tsx
+// a title sticker that can be resized but stays put and upright
+<Sticker {...sticker} controls={{ position: false, rotate: false }} />
+```
+
+| Control    | Turns off                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `position` | Dragging, the arrow keys, and the align and centre keys (<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>C</kbd> <kbd>V</kbd>) |
+| `rotate`   | Rotating with the corner handle and <kbd>,</kbd> / <kbd>.</kbd>                                                                         |
+| `scale`    | Scaling with the corner handle and <kbd>+</kbd> / <kbd>-</kbd>                                                                          |
+
+With both `rotate` and `scale` off, the corner handle is hidden. A fully locked sticker can still be focused, brought forward or back, and deleted: use `onReorder` and `onDelete` to control those.
+
+`controls` is part of `StickerItem`, so it's saved and loaded with the rest of the sticker. Set it when you add one:
+
+```ts
+setStickers((stickers) =>
+  addSticker({
+    stickers,
+    sticker: { image: "title.png", controls: { position: false } },
+  })
+)
+```
+
+It replaces `disableRotation`, which still works as `controls: { rotate: false }` but is deprecated.

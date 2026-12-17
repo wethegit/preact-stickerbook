@@ -42,6 +42,8 @@ The board no longer tracks its scroll position. Nothing in the library read it.
 - **`onError`** reports sticker images that fail to load. Before, they stayed invisible with no error.
 - **Stickers don't report placeholder values before their image loads.** With a slow image, v5 could overwrite a saved position with 0,0.
 - **Exports are rendered with plain WebGL2**, which fixes stickers missing from very large exports, very large sticker images, and leaked GPU textures.
+- **`controls`** locks a sticker's position, rotation or scale. `disableRotation` still works but is deprecated: use `controls: { rotate: false }`.
+- **Exports can be JPEG or WebP** with `mimeType` and `quality`.
 - **More types are exported**, including `UseStickerbookReturn`, `OverlayType` and `Vec2Like`, plus `DEFAULT_STICKER_SCALE` and the `ORDER_DIRECTIONS`, `OVERLAY_TYPES` and `EXPORT_FORMATS` constants.
 - **The `LICENSE` file is ISC**, matching `package.json`.
 
