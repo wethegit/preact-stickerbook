@@ -121,7 +121,9 @@ export async function exportStickerbook<T extends ExportFormat>({
       ])
 
       // final draw
-      outputCtx.drawImage(stamp, 0, 0)
+      // at the output size: for very large outputs the stamp's drawing
+      // buffer may be smaller than the output
+      outputCtx.drawImage(stamp, 0, 0, outputWidth, outputHeight)
     }
   }
   // draw foregrounds
