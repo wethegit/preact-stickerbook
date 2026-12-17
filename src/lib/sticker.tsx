@@ -644,7 +644,7 @@ export function Sticker({
         data-sticker-controls
       >
         <div
-          className={styles["Sticker__controll-pin"]}
+          className={styles["Sticker__control-pin"]}
           style={controlsPinStyle}
           onPointerDown={onPinPointerDown}
           data-sticker-control-pin
@@ -653,7 +653,7 @@ export function Sticker({
           <button
             tabIndex={-1}
             aria-hidden="true"
-            className={styles["Sticker__controll-delete"]}
+            className={styles["Sticker__control-delete"]}
             style={controlsDeleteStyle}
             onClick={onDeleteClick}
             data-sticker-control-delete
