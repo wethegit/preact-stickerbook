@@ -43,7 +43,7 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [x] `Vec2` → plain `{ x, y }` in the public API: positions come out as `{ x, y }` and go in as any wtc-math `Vec2Like`
 - [x] Consistent scale units: `defaultScale` now uses the same board-relative unit as `initialScale`/`onScale` (default `0.1`, `DEFAULT_STICKER_SCALE`); stickers also stop reporting placeholder values before their image loads
 - [x] Raise the `preact` peer floor to `^10.15.1`: the type declarations need it (`Dispatch` from `preact/hooks`), so 10.13.0–10.15.0 only work untyped
-- [ ] Decide on the license (`package.json` says ISC, `LICENSE` is GPL-3.0)
+- [x] Decide on the license (`package.json` says ISC, `LICENSE` is GPL-3.0): ISC, `LICENSE` updated to match
 
 ## Documentation and demo
 
