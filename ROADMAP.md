@@ -64,3 +64,4 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [ ] Remove the deprecated `disableRotation` (v7)
 - [x] Export options: `mimeType`, `quality` and `backgroundColor` (#112). `pixelRatio` is covered by `outputWidth` with `boardWidth`
 - [ ] Configurable keymap and labels; stable class names / CSS custom properties for theming
+- [ ] React support: today React apps can only mount the board as a Preact island. Either publish a React build of the same source (e.g. `@wethegit/preact-stickerbook/react`, swapping `preact`/`preact/hooks` for `react`), or split a framework-free core (geometry, hit-testing, helpers, export) from thin Preact and React wrappers. Preact specifics to handle: `preact` and `preact/hooks` imports (4 files each), the lowercase `tabindex` attribute and Preact's JSX types. Needs testing under React, especially pointer capture and focus handling. Likely a major release
