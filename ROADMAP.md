@@ -13,9 +13,7 @@ Work towards **v6**.
 - [x] Releases with Changesets and npm trusted publishing (replaces the publish-on-every-push workflow)
 - [x] CI: current actions, format check, CodeQL v4
 - [x] Dependabot: grouped updates, allow major versions, GitHub Actions updates
-- [ ] Consider requiring a changeset on PRs (changeset bot or a status check)
 - [x] Vitest + Testing Library, with tests for the sticker helpers, `useStickerbook` and `Stickerbook`
-- [ ] Sticker interaction tests (drag, rotate/scale, keyboard, transparent click-through) using Vitest browser mode, since they need real layout, image loading and canvas
 - [ ] Evaluate Preact 11 and widen the peer range
 
 ## Fixes
@@ -29,11 +27,11 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [ ] `exportStickerbook`: stickers that were never moved, scaled or rotated have no `position`/`scale`/`rotation`, so export throws; fall back to defaults
 - [ ] `exportStickerbook`: `toBlob` failure never rejects (the promise hangs); size validation uses `&&` instead of `||`
 - [ ] Backgrounds with no `type` tile in the preview but cover in the export; default to `scene` in both
-- [ ] Deleting a sticker within 100ms of moving it crashes (position callback has no cleanup); helpers should no-op on unknown ids instead of throwing inside state updaters _(test for `deleteSticker`)_
-- [ ] `deleteSticker` / `reorderSticker` / `patchSticker` mutate the sticker objects they're given _(test)_
+- [x] Deleting a sticker within 100ms of moving it crashes (position callback has no cleanup); helpers should no-op on unknown ids instead of throwing inside state updaters
+- [x] `deleteSticker` / `reorderSticker` / `patchSticker` mutate the sticker objects they're given
 - [ ] `position`, `rotation`, `scale` leak onto the sticker's DOM node as attributes
 - [ ] Sticker images that fail to load (e.g. no CORS) stay stuck in the loading state with no error
-- [ ] `addSticker` ids can collide (`Date.now()`); use `crypto.randomUUID()` _(test)_
+- [x] `addSticker` ids can collide (`Date.now()`); use `crypto.randomUUID()`
 - [ ] `useRef(document.createElement("canvas"))` creates a canvas on every render; add `willReadFrequently` to the hit-test context
 - [ ] Packaging: `preact` peer-only (done), export missing public types (`UseStickerbookReturn`, `OverlayType`)
 - [ ] Remove the hard-coded GIPHY API key from the demo; read it from `VITE_GIPHY_API_KEY`
