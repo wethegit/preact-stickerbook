@@ -3,34 +3,24 @@ import { resolve } from "node:path"
 import preact from "@preact/preset-vite"
 import dts from "vite-plugin-dts"
 
-// https://vitejs.dev/config/
+// https://vite.dev/config/
 export default defineConfig({
-  plugins: [preact(), dts({ rollupTypes: true, include: ["src/lib"] })],
+  plugins: [preact(), dts({ bundleTypes: true, include: ["src/lib"] })],
   build: {
     copyPublicDir: false,
     target: "esnext",
-    commonjsOptions: {
-      defaultIsModuleExports: false,
-    },
     lib: {
-      // Could also be a dictionary or array of multiple entry points
       entry: {
-        "preact-stickerbook": resolve(__dirname, "src/lib/index.tsx"),
+        "preact-stickerbook": resolve(import.meta.dirname, "src/lib/index.tsx"),
       },
-      name: "PreactStickerbook",
       formats: ["es"],
+      // keep the historical `dist/style.css` path; Vite 6+ otherwise names
+      // the stylesheet after the package
+      cssFileName: "style",
     },
     rollupOptions: {
-      // make sure to externalize deps that shouldn't be bundled
-      // into your library
-      external: ["preact", "preact/hooks"],
-      output: {
-        // Provide global variables to use in the UMD build
-        // for externalized deps
-        globals: {
-          preact: "Preact",
-        },
-      },
+      // never bundle preact or any of its subpath entries (hooks, jsx-runtime…)
+      external: [/^preact(\/.*)?$/],
     },
   },
 })

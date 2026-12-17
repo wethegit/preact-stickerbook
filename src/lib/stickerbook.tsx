@@ -1,5 +1,4 @@
-import { h } from "preact"
-import { CSSProperties } from "preact/compat"
+import type { JSX } from "preact"
 import {
   useEffect,
   useLayoutEffect,
@@ -54,7 +53,7 @@ export function Stickerbook({
 
   // Determine CSS styles for the Background image element,
   // based on the type of background ("scene" or "pattern")
-  const backgroundStyles = useMemo<CSSProperties[]>(() => {
+  const backgroundStyles = useMemo<JSX.CSSProperties[]>(() => {
     if (!backgrounds.length || !backgroundDetails.length) return [{}]
 
     return backgrounds.map((bg, i) => {

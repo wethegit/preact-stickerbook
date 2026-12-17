@@ -1,4 +1,3 @@
-import { h } from "preact"
 import { useRef, useCallback } from "preact/hooks"
 
 import { Sticker, Stickerbook } from "./lib"

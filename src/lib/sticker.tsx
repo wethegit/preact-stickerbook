@@ -1,4 +1,3 @@
-import { h } from "preact"
 import { useEffect, useContext, useMemo, useRef, useState } from "preact/hooks"
 import { Vec2, Mat2 } from "wtc-math"
 
