@@ -50,7 +50,7 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [x] VitePress site in `docs/` with live Preact demos and a TypeDoc API reference, deployed to GitHub Pages
 - [x] Document importing `style.css`, the coordinate/scale units, and the keyboard shortcuts
 - [x] Rebuild the demo app (replacing the CodePen): a showcase on the docs' Demo page, also served by `npm run dev`, with original sticker art
-- [ ] Exports tile `pattern` backgrounds at the image's own pixel size, while the preview scales them to the board, so exporting at a size other than the `Stickerbook`'s `outputWidth` changes the pattern's scale
+- [x] Exports tile `pattern` backgrounds at the image's own pixel size, while the preview scales them to the board, so exporting at a size other than the `Stickerbook`'s `outputWidth` changes the pattern's scale: new `boardWidth` export option
 
 ## Later
 

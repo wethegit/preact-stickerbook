@@ -29,8 +29,10 @@ export default function ExportingDemo() {
     setUrl(
       await exportStickerbook({
         ...book,
-        outputWidth: SIZE.width,
-        outputHeight: SIZE.height,
+        // twice the board's size; `boardWidth` keeps the pattern in scale
+        outputWidth: SIZE.width * 2,
+        outputHeight: SIZE.height * 2,
+        boardWidth: SIZE.width,
         format: "image",
       })
     )

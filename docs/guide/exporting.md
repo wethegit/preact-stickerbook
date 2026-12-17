@@ -18,7 +18,23 @@
 
 ## Size
 
-`outputWidth` and `outputHeight` are the export's size in pixels. Because sticker positions and scales are relative to the board, you can export at any size: 500×500 for a preview and 2000×2000 for print give the same picture. Keep the same aspect ratio as the `Stickerbook`, or the result is stretched.
+`outputWidth` and `outputHeight` are the export's size in pixels. You can export at any size: 500×500 for a preview and 2000×2000 for print give the same picture. Keep the same aspect ratio as the `Stickerbook`, or the result is stretched.
+
+When the export's size differs from the board's, pass the `Stickerbook`'s `outputWidth` as `boardWidth`:
+
+```ts
+await exportStickerbook({
+  ...book,
+  outputWidth: 2000,
+  outputHeight: 2000,
+  boardWidth: 500, // the Stickerbook's outputWidth
+  format: "blob",
+})
+```
+
+Stickers, scenes, frames and foregrounds are all placed relative to the board, so they scale with the export on their own. [Pattern backgrounds](./overlays#background-types) are the exception: their tiles are the image's size in board pixels, and `boardWidth` is how the export knows how big the board's pixels are. Without it, the export assumes the board is the export's size and tiles come out relatively smaller in larger exports.
+
+The demo above exports at twice the board's size.
 
 Stickers are rendered with WebGL, so large and rotated stickers don't need huge intermediate canvases. Two browser limits still apply:
 

@@ -198,6 +198,8 @@ export default function Showcase() {
       foregrounds,
       outputWidth: BOARD.width * EXPORT_SCALE,
       outputHeight: BOARD.height * EXPORT_SCALE,
+      // keeps pattern backgrounds the same size relative to the board
+      boardWidth: BOARD.width,
       format,
     })
 
