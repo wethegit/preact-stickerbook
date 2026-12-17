@@ -1,0 +1,242 @@
+import { describe, expect, it, vi } from "vitest"
+import { Vec2 } from "wtc-math"
+
+import type { StickerItem } from "../types"
+import { addSticker } from "./addSticker"
+import { deleteSticker } from "./deleteSticker"
+import { exportStickerbook } from "./exportStickerbook"
+import { patchSticker } from "./patchSticker"
+import { reorderSticker } from "./reorderSticker"
+
+/** `count` stickers with ids `s0…sN` and orders `0…N` */
+function makeStickers(count: number): StickerItem[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `s${i}`,
+    image: `sticker-${i}.png`,
+    order: i,
+  }))
+}
+
+/** sticker ids sorted by their `order`, bottom to top */
+function stack(stickers: StickerItem[]): string[] {
+  return [...stickers].sort((a, b) => a.order - b.order).map((s) => s.id)
+}
+
+describe("addSticker", () => {
+  it("appends the sticker on top of the stack with an id", () => {
+    const stickers = makeStickers(2)
+
+    const result = addSticker({ stickers, sticker: { image: "new.png" } })
+
+    expect(result).toHaveLength(3)
+    expect(result[2]).toMatchObject({ image: "new.png", order: 2 })
+    expect(result[2].id).toEqual(expect.any(String))
+  })
+
+  it("does not change the array it was given", () => {
+    const stickers = makeStickers(2)
+
+    addSticker({ stickers, sticker: { image: "new.png" } })
+
+    expect(stickers).toHaveLength(2)
+  })
+
+  it("defaults to an empty stack", () => {
+    const result = addSticker({
+      stickers: undefined as unknown as StickerItem[],
+      sticker: { image: "new.png" },
+    })
+
+    expect(result).toEqual([
+      expect.objectContaining({ image: "new.png", order: 0 }),
+    ])
+  })
+
+  it("throws without a sticker", () => {
+    expect(() =>
+      addSticker({
+        stickers: [],
+        sticker: undefined as unknown as StickerItem,
+      })
+    ).toThrow()
+  })
+
+  // Known bug (see ROADMAP): ids come from Date.now()
+  it.fails("gives stickers added in the same millisecond unique ids", () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000)
+
+    const once = addSticker({ stickers: [], sticker: { image: "a.png" } })
+    const twice = addSticker({ stickers: once, sticker: { image: "b.png" } })
+
+    expect(twice[0].id).not.toBe(twice[1].id)
+  })
+})
+
+describe("deleteSticker", () => {
+  it("removes the sticker and closes the gap in the stack", () => {
+    const result = deleteSticker({ stickers: makeStickers(3), id: "s1" })
+
+    expect(result.map((s) => s.id)).toEqual(["s0", "s2"])
+    expect(result.map((s) => s.order)).toEqual([0, 1])
+  })
+
+  it("leaves stickers below the deleted one alone", () => {
+    const result = deleteSticker({ stickers: makeStickers(3), id: "s2" })
+
+    expect(result.map((s) => s.order)).toEqual([0, 1])
+  })
+
+  it("throws for an empty stack", () => {
+    expect(() => deleteSticker({ stickers: [], id: "s0" })).toThrow()
+  })
+
+  // Known bug (see ROADMAP): throwing inside a state updater crashes the app
+  it.fails("returns the stack unchanged for an unknown id", () => {
+    const stickers = makeStickers(2)
+
+    expect(deleteSticker({ stickers, id: "missing" })).toEqual(stickers)
+  })
+
+  // Known bug (see ROADMAP)
+  it.fails("does not mutate the stickers it was given", () => {
+    const stickers = makeStickers(3)
+
+    deleteSticker({ stickers, id: "s0" })
+
+    expect(stickers.map((s) => s.order)).toEqual([0, 1, 2])
+  })
+})
+
+describe("reorderSticker", () => {
+  it.each([
+    { id: "s1", direction: "up", extreme: false, expected: "s0 s2 s1 s3" },
+    { id: "s1", direction: "up", extreme: true, expected: "s0 s2 s3 s1" },
+    { id: "s2", direction: "down", extreme: false, expected: "s0 s2 s1 s3" },
+    { id: "s2", direction: "down", extreme: true, expected: "s2 s0 s1 s3" },
+  ] as const)(
+    "moves $id $direction (extreme: $extreme)",
+    ({ id, direction, extreme, expected }) => {
+      const result = reorderSticker({
+        stickers: makeStickers(4),
+        id,
+        direction,
+        extreme,
+      })
+
+      expect(stack(result).join(" ")).toBe(expected)
+    }
+  )
+
+  it("always leaves a contiguous stack of orders", () => {
+    for (const id of ["s0", "s1", "s2", "s3"]) {
+      for (const direction of ["up", "down"] as const) {
+        for (const extreme of [true, false]) {
+          const result = reorderSticker({
+            stickers: makeStickers(4),
+            id,
+            direction,
+            extreme,
+          })
+
+          expect(result.map((s) => s.order).sort()).toEqual([0, 1, 2, 3])
+        }
+      }
+    }
+  })
+
+  it("returns the same array when the sticker can't move further", () => {
+    const stickers = makeStickers(3)
+
+    expect(
+      reorderSticker({ stickers, id: "s2", direction: "up", extreme: false })
+    ).toBe(stickers)
+    expect(
+      reorderSticker({ stickers, id: "s0", direction: "down", extreme: true })
+    ).toBe(stickers)
+  })
+
+  it("throws for an unknown id or direction", () => {
+    const stickers = makeStickers(2)
+
+    expect(() =>
+      reorderSticker({
+        stickers,
+        id: "missing",
+        direction: "up",
+        extreme: false,
+      })
+    ).toThrow()
+    expect(() =>
+      reorderSticker({
+        stickers,
+        id: "s0",
+        direction: "sideways" as "up",
+        extreme: false,
+      })
+    ).toThrow()
+  })
+
+  // Known bug (see ROADMAP)
+  it.fails("does not mutate the stickers it was given", () => {
+    const stickers = makeStickers(3)
+
+    reorderSticker({ stickers, id: "s0", direction: "up", extreme: true })
+
+    expect(stickers.map((s) => s.order)).toEqual([0, 1, 2])
+  })
+})
+
+describe("patchSticker", () => {
+  it.each([
+    { prop: "scale", value: 0.5 },
+    { prop: "rotation", value: 1.2 },
+    { prop: "position", value: new Vec2(0.25, 0.75) },
+  ] as const)("updates $prop on the matching sticker only", (patch) => {
+    const result = patchSticker({
+      stickers: makeStickers(2),
+      id: "s1",
+      ...patch,
+    })
+
+    expect(result[1][patch.prop]).toEqual(patch.value)
+    expect(result[0][patch.prop]).toBeUndefined()
+  })
+
+  it("throws for an unknown id or prop", () => {
+    const stickers = makeStickers(1)
+
+    expect(() =>
+      patchSticker({ stickers, id: "missing", prop: "scale", value: 1 })
+    ).toThrow()
+    expect(() =>
+      patchSticker({ stickers, id: "s0", prop: "order" as "scale", value: 1 })
+    ).toThrow()
+  })
+
+  // Known bug (see ROADMAP)
+  it.fails("does not mutate the stickers it was given", () => {
+    const stickers = makeStickers(1)
+
+    patchSticker({ stickers, id: "s0", prop: "scale", value: 2 })
+
+    expect(stickers[0].scale).toBeUndefined()
+  })
+})
+
+describe("exportStickerbook", () => {
+  it("rejects an unknown format", async () => {
+    await expect(
+      exportStickerbook({
+        outputWidth: 100,
+        outputHeight: 100,
+        format: "gif" as "image",
+      })
+    ).rejects.toThrow(/format/)
+  })
+
+  it("rejects when there is no size", async () => {
+    await expect(
+      exportStickerbook({ outputWidth: 0, outputHeight: 0, format: "canvas" })
+    ).rejects.toThrow(/outputWidth/)
+  })
+})
