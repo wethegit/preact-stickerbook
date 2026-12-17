@@ -56,6 +56,7 @@ export interface BackgroundItem extends Overlay {
    * The types of overlays that can be used in the Stickerbook
    * `scene` - a full-size image that covers the entire Stickerbook. Behaves like `background-size: cover`
    * `pattern` - a repeating image that covers the entire Stickerbook.
+   * @default "scene"
    */
   type?: OverlayType
 }
