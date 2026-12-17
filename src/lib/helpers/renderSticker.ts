@@ -1,19 +1,19 @@
 import { Vec2, Mat3 } from "wtc-math"
 
 import type { StickerItem } from "../types"
+import { DEFAULT_STICKER_SCALE, toImageScale } from "./scale"
 
 type Size = [number, number]
 
 /**
  * Used for stickers that have no `position`, `scale` or `rotation` yet, e.g.
  * ones exported before they were ever mounted or moved. These match what
- * `Sticker` does on mount: centred, unrotated, at 0.3× the image's size.
+ * `Sticker` does on mount: centred, unrotated, at the default scale.
  */
 const STICKER_DEFAULTS = {
   position: { x: 0.5, y: 0.5 },
   rotation: 0,
-  /** A plain multiplier of the image's size, like `Sticker`'s `defaultScale`. */
-  imageScale: 0.3,
+  scale: DEFAULT_STICKER_SCALE,
 } as const
 
 const vert = `#version 300 es
@@ -202,9 +202,12 @@ export function renderSticker(
   const position = new Vec2(x, 1 - y)
   position.multiply(dims).subtract(dims.scaleNew(0.5))
 
-  const scale = isFiniteNumber(sticker.scale)
-    ? (sticker.scale * width) / Math.min(d.x, d.y) / 0.5
-    : STICKER_DEFAULTS.imageScale
+  const scale = toImageScale(
+    isFiniteNumber(sticker.scale) ? sticker.scale : STICKER_DEFAULTS.scale,
+    width,
+    d.x,
+    d.y
+  )
 
   const a = isFiniteNumber(sticker.rotation)
     ? sticker.rotation

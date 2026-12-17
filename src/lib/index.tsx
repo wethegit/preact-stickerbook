@@ -12,6 +12,7 @@ export {
   OVERLAY_TYPES,
   EXPORT_FORMATS,
 } from "./helpers"
+export { DEFAULT_STICKER_SCALE } from "./helpers/scale"
 
 export type { AddStickerOptions } from "./helpers/addSticker"
 export type { DeleteStickerOptions } from "./helpers/deleteSticker"

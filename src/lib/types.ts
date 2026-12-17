@@ -31,6 +31,12 @@ export interface StickerItem {
    */
   position?: Vec2Like
   rotation?: number
+  /**
+   * The sticker's size, measured against the stickerbook so it's the same on
+   * any screen and in exports of any size: half the sticker's shorter side as
+   * a fraction of the stickerbook's width. At `0.1` the shorter side spans 20%
+   * of the width.
+   */
   scale?: number
   /**
    * If `true`, the user can't rotate the sticker.
@@ -141,6 +147,10 @@ export type OnPositionHandler = (
   id: string
 ) => void
 
+/**
+ * Receives the sticker's scale, in the unit described on
+ * {@link StickerItem.scale}.
+ */
 export type OnScaleHandler = (scale: number, id: string) => void
 
 export type OnRotateHandler = (rotation: number, id: string) => void
@@ -154,8 +164,8 @@ export type OnAddStickerHandler = (newSticker: {
 
 export interface StickerProps extends StickerItem {
   /**
-   * Initial **scale** value of the sticker when it's first mounted.
-   * This is similar to [css scale()](<https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/scale()>) but it doesn't take `x` and `y` just a single value.
+   * Initial **scale** of the sticker when it's first mounted, in the unit
+   * described on {@link StickerItem.scale}. Falls back to `defaultScale`.
    */
   initialScale?: number
   /**
@@ -170,7 +180,8 @@ export interface StickerProps extends StickerItem {
    */
   initialPosition?: Vec2Like
   /**
-   * If no `initialScale` is provided `defaultScale` will be used.
+   * The scale used when no `initialScale` is given, in the same unit.
+   * @default DEFAULT_STICKER_SCALE (0.1)
    */
   defaultScale?: number
   /**

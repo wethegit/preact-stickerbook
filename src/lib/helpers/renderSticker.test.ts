@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Vec2, type Vec2Like } from "wtc-math"
 
+import { DEFAULT_STICKER_SCALE } from "./scale"
+
 import type { StickerItem } from "../types"
 import { renderSticker } from "./renderSticker"
 
@@ -115,10 +117,13 @@ describe("renderSticker", () => {
     expect(() => renderSticker(sticker(), image, [400, 300])).not.toThrow()
     const withDefaults = lastTransform()
 
-    // the defaults: centred, unrotated, 0.3× the image size
-    const scale = (0.3 * Math.min(image.width, image.height) * 0.5) / 400
+    // the defaults: centred, unrotated, at the same default scale as Sticker
     renderSticker(
-      sticker({ position: new Vec2(0.5, 0.5), rotation: 0, scale }),
+      sticker({
+        position: new Vec2(0.5, 0.5),
+        rotation: 0,
+        scale: DEFAULT_STICKER_SCALE,
+      }),
       image,
       [400, 300]
     )

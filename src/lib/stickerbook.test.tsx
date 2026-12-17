@@ -11,11 +11,13 @@ import { Vec2 } from "wtc-math"
 
 import { Stickerbook } from "./stickerbook"
 import { Sticker } from "./sticker"
+import { DEFAULT_STICKER_SCALE } from "./helpers/scale"
 
 /**
  * happy-dom doesn't load images, so this stands in for `Image`: a URL
- * containing `broken` fails, one containing `slow` loads after 20ms, and
- * anything else loads on the next tick, at the size `sizeOf` gives
+ * containing `broken` fails, one containing `slow` loads after 20ms, one
+ * containing `pending` never loads, and anything else loads on the next tick,
+ * at the size `sizeOf` gives
  */
 function mockImageLoad(
   sizeOf: (src: string) => [number, number] = () => [100, 100]
@@ -35,6 +37,7 @@ function mockImageLoad(
       set src(src: string) {
         this.url = src
         ;[this.width, this.height] = sizeOf(src)
+        if (src.includes("pending")) return
         setTimeout(
           () =>
             src.includes("broken")
@@ -181,6 +184,97 @@ describe("Stickerbook", () => {
 })
 
 describe("Sticker", () => {
+  const imageTransform = (container: Element, id: string) =>
+    container
+      .querySelector(`[data-testid="${id}"] [data-sticker-img]`)
+      ?.getAttribute("style")
+
+  it("uses one unit for defaultScale, initialScale and onScale", async () => {
+    // a wide image, so scaling by the shorter side matters
+    mockImageLoad(() => [300, 100])
+    mockWidth(400)
+    mockCanvas2D()
+    const onScale = vi.fn()
+
+    const { container } = render(
+      <Stickerbook>
+        <Sticker
+          id="a"
+          image="a.png"
+          order={0}
+          data-testid="a"
+          defaultScale={0.2}
+        />
+        <Sticker
+          id="b"
+          image="b.png"
+          order={1}
+          data-testid="b"
+          initialScale={0.2}
+          onScale={onScale}
+        />
+      </Stickerbook>
+    )
+    await waitFor(() => expect(onScale).toHaveBeenCalled(), { timeout: 1000 })
+
+    expect(imageTransform(container, "a")).toBe(imageTransform(container, "b"))
+    // half the shorter side (100px × 0.5 × image scale) over the board width
+    expect(imageTransform(container, "b")).toContain("scale(1.6)")
+    expect(onScale.mock.lastCall![0]).toBeCloseTo(0.2, 10)
+  })
+
+  it("reports the default scale for a sticker given none", async () => {
+    mockImageLoad(() => [300, 100])
+    mockWidth(400)
+    mockCanvas2D()
+    const onScale = vi.fn()
+
+    render(
+      <Stickerbook>
+        <Sticker id="a" image="a.png" order={0} onScale={onScale} />
+      </Stickerbook>
+    )
+    await waitFor(() => expect(onScale).toHaveBeenCalled(), { timeout: 1000 })
+
+    expect(onScale.mock.lastCall![0]).toBeCloseTo(DEFAULT_STICKER_SCALE, 10)
+  })
+
+  // a slow image used to report position 0,0, rotation 0 and a meaningless
+  // scale, which overwrote the saved values before the sticker had loaded
+  it("doesn't report anything before its image loads", () => {
+    vi.useFakeTimers()
+    mockImageLoad()
+    mockWidth(400)
+    const onPosition = vi.fn()
+    const onScale = vi.fn()
+    const onRotate = vi.fn()
+
+    try {
+      render(
+        <Stickerbook>
+          <Sticker
+            id="a"
+            image="pending.png"
+            order={0}
+            initialPosition={{ x: 0.25, y: 0.75 }}
+            initialScale={0.2}
+            initialRotation={1}
+            onPosition={onPosition}
+            onScale={onScale}
+            onRotate={onRotate}
+          />
+        </Stickerbook>
+      )
+      vi.advanceTimersByTime(2000)
+
+      expect(onPosition).not.toHaveBeenCalled()
+      expect(onScale).not.toHaveBeenCalled()
+      expect(onRotate).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   // positions are saved by consumers, often as JSON: a `Vec2` instance
   // serialises to `{}`, which silently lost the position on reload
   it.each([
