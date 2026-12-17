@@ -29,6 +29,15 @@ export interface ExportStickerbookOptions<T extends ExportFormat> {
    */
   outputHeight: number
   /**
+   * The `outputWidth` of the `Stickerbook` you're exporting. Stickers are
+   * placed relative to the board whatever the export size, but `pattern`
+   * backgrounds tile at their image's own size in board pixels, so this is
+   * what keeps them the same size relative to the board when you export
+   * larger or smaller than the board was designed at.
+   * @default outputWidth
+   */
+  boardWidth?: number
+  /**
    * **`image`** will generate a url using `window.URL.createObjectURL`
    * **`canvas`** will just return the provided `canvas` or a new one
    * **`blob`** will return a `Blob` using `HTMLCanvasElement.toBlob()`
@@ -54,10 +63,13 @@ export async function exportStickerbook<T extends ExportFormat>({
   foregrounds,
   outputWidth,
   outputHeight,
+  boardWidth = outputWidth,
   format,
 }: ExportStickerbookOptions<T>): Promise<ExportReturn<T>> {
   if (!(outputWidth > 0) || !(outputHeight > 0))
     throw Error("'outputWidth' and 'outputHeight' need to be bigger than 0")
+
+  if (!(boardWidth > 0)) throw Error("'boardWidth' needs to be bigger than 0")
 
   if (!EXPORT_FORMATS.includes(format))
     throw Error(
@@ -82,6 +94,7 @@ export async function exportStickerbook<T extends ExportFormat>({
         width: outputWidth,
         height: outputHeight,
         type: background.type,
+        patternScale: outputWidth / boardWidth,
       })
     }
   }

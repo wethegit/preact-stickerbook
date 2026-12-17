@@ -9,6 +9,11 @@ interface CoverCanvasOptions {
   offsetX?: number
   offsetY?: number
   type?: OverlayType
+  /**
+   * For patterns: how much to scale each tile from the image's own size, so
+   * that tiles keep their size relative to the board in larger exports.
+   */
+  patternScale?: number
 }
 
 export async function coverCanvas({
@@ -19,6 +24,7 @@ export async function coverCanvas({
   offsetX = 0.5,
   offsetY = 0.5,
   type = "scene",
+  patternScale = 1,
 }: CoverCanvasOptions): Promise<void> {
   if (!ctx || !(ctx instanceof CanvasRenderingContext2D))
     throw Error("`ctx` is required and must be a valid canvas context")
@@ -47,13 +53,10 @@ export async function coverCanvas({
     else if (imageRatio < outputRatio)
       outputHeight = outputWidth * (imageHeight / imageWidth)
   } else {
-    // backgrounds should base themselves on the size of the stickerbook
-    // meaning, they should look good with the output size in mind
-    // so we don't alter their dimensions here, just like we don't
-    // on the stickerbook preview itself, see size matching there
-    // https://github.com/wethegit/preact-stickerbook/blob/4f33afc7ac1fb25090d2f799798b104797758229/src/lib/stickerbook.tsx
-    outputWidth = imageWidth
-    outputHeight = imageHeight
+    // tiles are the image's own size in board pixels, as in the preview
+    // (see `backgroundStyles` in stickerbook.tsx), scaled to the export
+    outputWidth = Math.max(1, Math.round(imageWidth * patternScale))
+    outputHeight = Math.max(1, Math.round(imageHeight * patternScale))
   }
 
   resizedCanvas.width = outputWidth

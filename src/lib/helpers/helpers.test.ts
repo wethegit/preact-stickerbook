@@ -297,6 +297,83 @@ describe("exportStickerbook", () => {
     ).rejects.toThrow(/outputWidth/)
   })
 
+  it("rejects a non-positive boardWidth", async () => {
+    await expect(
+      exportStickerbook({
+        outputWidth: 100,
+        outputHeight: 100,
+        boardWidth: 0,
+        format: "canvas",
+      })
+    ).rejects.toThrow(/boardWidth/)
+  })
+
+  describe("pattern backgrounds", () => {
+    // happy-dom has no 2D canvas: record what each context draws
+    function mockCanvas() {
+      class FakeContext {
+        drawImage = vi.fn()
+        createPattern = vi.fn(() => ({}))
+        fillRect = vi.fn()
+        fillStyle: unknown = null
+      }
+      vi.stubGlobal("CanvasRenderingContext2D", FakeContext)
+      const contexts: FakeContext[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+        () => {
+          const context = new FakeContext()
+          contexts.push(context)
+          return context as never
+        }
+      )
+      // a 100 × 80 pattern tile
+      vi.stubGlobal(
+        "Image",
+        class {
+          width = 100
+          height = 80
+          crossOrigin = ""
+          onload: ((e: { target: unknown }) => void) | null = null
+          set src(_: string) {
+            setTimeout(() => this.onload?.({ target: this }))
+          }
+        }
+      )
+      // the size each tile was drawn at, before it became a pattern
+      return () =>
+        contexts
+          .flatMap((context) => context.drawImage.mock.calls)
+          .filter((args) => args.length === 5)
+          .map(([, , , width, height]) => [width, height])
+    }
+
+    const backgrounds = [{ image: "tile.png", type: "pattern" as const }]
+
+    it("tiles at the image's own size by default", async () => {
+      const tileSizes = mockCanvas()
+      await exportStickerbook({
+        backgrounds,
+        outputWidth: 500,
+        outputHeight: 500,
+        format: "canvas",
+      })
+      expect(tileSizes()).toEqual([[100, 80]])
+    })
+
+    it("scales tiles with the export when given the boardWidth", async () => {
+      const tileSizes = mockCanvas()
+      await exportStickerbook({
+        backgrounds,
+        outputWidth: 1500,
+        outputHeight: 1500,
+        boardWidth: 500,
+        format: "canvas",
+      })
+      // three times the board's size, so three times the tile
+      expect(tileSizes()).toEqual([[300, 240]])
+    })
+  })
+
   it("rejects when the canvas can't be encoded", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
       // browsers call back asynchronously
