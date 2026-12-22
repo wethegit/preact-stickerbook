@@ -1,6 +1,6 @@
 {
   "name": "@wethegit/preact-stickerbook",
-  "version": "5.1.0",
+  "version": "6.0.0",
   "description": "Easily create collage apps that are accessible by default.",
   "keywords": [
     "preact",
