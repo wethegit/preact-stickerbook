@@ -7,6 +7,7 @@ import {
   useStickerbook,
   type BackgroundItem,
   type ExportMimeType,
+  type StickerControls,
   type StickerItem,
 } from "@wethegit/preact-stickerbook"
 
@@ -55,6 +56,12 @@ const BACKGROUNDS: Record<string, { label: string; items: BackgroundItem[] }> =
     },
   }
 
+const CONTROLS: { key: keyof StickerControls; label: string }[] = [
+  { key: "position", label: "Move" },
+  { key: "rotate", label: "Rotate" },
+  { key: "scale", label: "Scale" },
+]
+
 // a GIPHY key for this demo only
 const GIPHY_URL = `https://api.giphy.com/v1/stickers/random?api_key=a8s5d1Dw5bitDbTPHgVHVfaYv0cRAQf8`
 
@@ -75,6 +82,8 @@ const DEFAULTS: Saved = {
       position: { x: 0.5, y: 0.42 },
       scale: 0.2,
       rotation: 0,
+      // pinned in place to show off `controls`; it can still be resized
+      controls: { position: false, rotate: false },
     },
     {
       id: "cloud",
@@ -134,6 +143,25 @@ export default function Showcase() {
 
   const book = useStickerbook({ initialStickers: initial.stickers })
   const { stickers, setStickers } = book
+
+  // the last sticker focused, for the "Selected sticker" panel
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = stickers.find((sticker) => sticker.id === selectedId)
+
+  const onBoardFocus = (e: FocusEvent) => {
+    const id = (e.target as Element).closest<HTMLElement>("[data-id]")?.dataset
+      .id
+    if (id) setSelectedId(id)
+  }
+
+  const setControl = (key: keyof StickerControls, allowed: boolean) =>
+    setStickers((stickers) =>
+      stickers.map((sticker) =>
+        sticker.id === selectedId
+          ? { ...sticker, controls: { ...sticker.controls, [key]: allowed } }
+          : sticker
+      )
+    )
 
   const backgrounds = (BACKGROUNDS[background] ?? BACKGROUNDS.dots).items
   const frames = useMemo(() => (hasFrame ? [{ image: frame }] : []), [hasFrame])
@@ -265,7 +293,7 @@ export default function Showcase() {
 
   return (
     <div class="showcase">
-      <div class="showcase__board">
+      <div class="showcase__board" onFocusIn={onBoardFocus}>
         <Stickerbook
           outputWidth={BOARD.width}
           outputHeight={BOARD.height}
@@ -283,6 +311,9 @@ export default function Showcase() {
               initialPosition={sticker.position}
               initialScale={sticker.scale}
               initialRotation={sticker.rotation}
+              controls={sticker.controls}
+              data-id={sticker.id}
+              data-pinned={sticker.controls?.position === false || undefined}
               onPosition={book.onPositionSticker}
               onScale={book.onScaleSticker}
               onRotate={book.onRotateSticker}
@@ -297,7 +328,8 @@ export default function Showcase() {
         <p class="showcase__hint">
           Drag to move. Drag the corner handle to rotate and scale. Click a
           sticker and use the keyboard: arrows move, + and − scale, &lt; and
-          &gt; rotate, [ and ] reorder, Delete removes.
+          &gt; rotate, [ and ] reorder, Delete removes. The rainbow is pinned:
+          select it to change that.
         </p>
       </div>
 
@@ -329,6 +361,33 @@ export default function Showcase() {
             />
             <button onClick={addFromGiphy}>Random GIPHY sticker</button>
           </div>
+        </section>
+
+        <section>
+          <h3>Selected sticker</h3>
+          {selected ? (
+            <>
+              <p class="showcase__note">
+                {selected.alt || "Sticker"}: allow it to…
+              </p>
+              <div class="showcase__row">
+                {CONTROLS.map(({ key, label }) => (
+                  <label key={key} class="showcase__option">
+                    <input
+                      type="checkbox"
+                      checked={selected.controls?.[key] !== false}
+                      onChange={(e) => setControl(key, e.currentTarget.checked)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p class="showcase__note">
+              Click a sticker to choose whether it can move, rotate or scale.
+            </p>
+          )}
         </section>
 
         <section>

@@ -37,6 +37,7 @@ export type {
   StickerbookContextProps,
   ExportFormat,
   ExportMimeType,
+  StickerControls,
   OrderDirection,
   OnDeleteHandler,
   OnReorderHandler,
