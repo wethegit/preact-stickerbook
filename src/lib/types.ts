@@ -3,6 +3,7 @@ import type { Vec2Like } from "wtc-math"
 
 import type {
   EXPORT_FORMATS,
+  EXPORT_MIME_TYPES,
   ORDER_DIRECTIONS,
   OVERLAY_TYPES,
 } from "./helpers/consts"
@@ -115,11 +116,15 @@ export interface StickerbookContextProps {
 }
 
 /**
- * The types of overlays that can be used in the Stickerbook
- * `scene` - a full-size image that covers the entire Stickerbook. Behaves like `background-size: cover`
- * `pattern` - a repeating image that covers the entire Stickerbook.
+ * What `exportStickerbook` returns: an object URL (`image`), a `Blob`
+ * (`blob`) or the canvas itself (`canvas`).
  */
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
+
+/**
+ * The image type of an `image` or `blob` export.
+ */
+export type ExportMimeType = (typeof EXPORT_MIME_TYPES)[number]
 
 export type Timeout = ReturnType<typeof setTimeout>
 

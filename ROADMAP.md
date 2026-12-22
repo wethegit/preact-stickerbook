@@ -59,5 +59,5 @@ Known bugs with an `it.fails` test are marked _(test)_; when fixing one, switch 
 - [ ] Two-finger pinch to scale/rotate, wheel to scale
 - [x] Serialise/deserialise to JSON: stickers are plain data now, so `JSON.stringify` and `JSON.parse` are enough (see "Saving and loading" in the docs)
 - [ ] Duplicate, flip, lock, keep-in-bounds
-- [ ] Export options: `mimeType`, `quality`, `pixelRatio`
+- [x] Export options: `mimeType`, `quality` and `backgroundColor` (#112). `pixelRatio` is covered by `outputWidth` with `boardWidth`
 - [ ] Configurable keymap and labels; stable class names / CSS custom properties for theming

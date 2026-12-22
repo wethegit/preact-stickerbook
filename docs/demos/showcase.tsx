@@ -6,6 +6,7 @@ import {
   exportStickerbook,
   useStickerbook,
   type BackgroundItem,
+  type ExportMimeType,
   type StickerItem,
 } from "@wethegit/preact-stickerbook"
 
@@ -190,7 +191,10 @@ export default function Showcase() {
     }
   }
 
-  const exportBoard = <T extends "image" | "blob">(format: T) =>
+  const exportBoard = <T extends "image" | "blob">(
+    format: T,
+    mimeType: ExportMimeType = "image/png"
+  ) =>
     exportStickerbook({
       stickers,
       backgrounds,
@@ -201,16 +205,19 @@ export default function Showcase() {
       // keeps pattern backgrounds the same size relative to the board
       boardWidth: BOARD.width,
       format,
+      mimeType,
+      // used by JPEG, ignored by PNG
+      quality: 0.9,
     })
 
-  const download = async () => {
+  const download = async (mimeType: ExportMimeType) => {
     setBusy(true)
     setStatus("")
     try {
-      const url = await exportBoard("image")
+      const url = await exportBoard("image", mimeType)
       const link = document.createElement("a")
       link.href = url
-      link.download = "stickerbook.png"
+      link.download = `stickerbook.${mimeType === "image/jpeg" ? "jpg" : "png"}`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (error) {
@@ -365,9 +372,12 @@ export default function Showcase() {
             <button
               class="showcase__primary"
               disabled={busy}
-              onClick={download}
+              onClick={() => download("image/png")}
             >
               Download PNG ({BOARD.width * EXPORT_SCALE}px)
+            </button>
+            <button disabled={busy} onClick={() => download("image/jpeg")}>
+              JPEG
             </button>
             {canShare && (
               <button disabled={busy} onClick={share}>

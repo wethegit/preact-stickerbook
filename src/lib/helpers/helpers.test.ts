@@ -395,6 +395,99 @@ describe("exportStickerbook", () => {
       exportStickerbook({ outputWidth: 10, outputHeight: 10, format: "blob" })
     ).resolves.toBe(blob)
   })
+
+  describe("image type", () => {
+    // happy-dom has no 2D canvas or encoder: record fills, and encode as the
+    // requested type unless it's one the "browser" can't (falls back to PNG)
+    function mockEncoder({ unsupported = [] as string[] } = {}) {
+      const context = { fillStyle: "", fillRect: vi.fn() }
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+        context as never
+      )
+      const toBlob = vi
+        .spyOn(HTMLCanvasElement.prototype, "toBlob")
+        .mockImplementation((callback, type = "image/png") => {
+          const encoded = unsupported.includes(type) ? "image/png" : type
+          setTimeout(() => callback(new Blob(["x"], { type: encoded })))
+        })
+      return { context, toBlob }
+    }
+
+    const size = { outputWidth: 10, outputHeight: 10 }
+
+    it("encodes PNG by default, with no background fill", async () => {
+      const { context, toBlob } = mockEncoder()
+      const blob = await exportStickerbook({ ...size, format: "blob" })
+      expect(blob.type).toBe("image/png")
+      expect(toBlob).toHaveBeenCalledWith(
+        expect.any(Function),
+        "image/png",
+        undefined
+      )
+      expect(context.fillRect).not.toHaveBeenCalled()
+    })
+
+    it("passes the type and quality to the encoder", async () => {
+      const { toBlob } = mockEncoder()
+      const blob = await exportStickerbook({
+        ...size,
+        format: "blob",
+        mimeType: "image/webp",
+        quality: 0.8,
+      })
+      expect(blob.type).toBe("image/webp")
+      expect(toBlob).toHaveBeenCalledWith(
+        expect.any(Function),
+        "image/webp",
+        0.8
+      )
+    })
+
+    it("fills JPEG exports with white, since JPEG has no transparency", async () => {
+      const { context } = mockEncoder()
+      await exportStickerbook({
+        ...size,
+        format: "blob",
+        mimeType: "image/jpeg",
+      })
+      expect(context.fillStyle).toBe("#fff")
+      expect(context.fillRect).toHaveBeenCalledWith(0, 0, 10, 10)
+    })
+
+    it("fills with the given backgroundColor", async () => {
+      const { context } = mockEncoder()
+      await exportStickerbook({
+        ...size,
+        format: "blob",
+        mimeType: "image/jpeg",
+        backgroundColor: "#123456",
+      })
+      expect(context.fillStyle).toBe("#123456")
+    })
+
+    it("rejects a type the browser can't encode instead of returning a PNG", async () => {
+      mockEncoder({ unsupported: ["image/webp"] })
+      await expect(
+        exportStickerbook({ ...size, format: "blob", mimeType: "image/webp" })
+      ).rejects.toThrow(/image\/webp/)
+    })
+
+    it("rejects an unknown type", async () => {
+      await expect(
+        exportStickerbook({
+          ...size,
+          format: "blob",
+          mimeType: "image/jpg" as "image/jpeg",
+        })
+      ).rejects.toThrow(/mimeType/)
+    })
+
+    it.each([-0.1, 1.1, Number.NaN])("rejects a quality of %s", async (q) => {
+      await expect(
+        exportStickerbook({ ...size, format: "blob", quality: q })
+      ).rejects.toThrow(/quality/)
+    })
+  })
 })
 
 describe("loadUrlAsImage", () => {
